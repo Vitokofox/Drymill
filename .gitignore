@@ -35,9 +35,11 @@ data/offline/
 data/offline_data/
 data/reports/
 
-# Root-level temporary / dump files
+# Root-level and scripts temporary / dump files
 /*.json
 /out.txt
+scripts/shift_data_*.json
+scripts/shift_summary_*.json
 
 # OS/Editor files
 .vscode/
