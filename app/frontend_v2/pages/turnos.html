@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Turnos - DryMill 2.0 V2</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body>
+    <div id="layout-wrapper">
+        <div id="main-content">
+            <div class="page-container">
+                <!-- Status Message Banner -->
+                <div id="status-message-banner" class="alert-banner" style="display: none;">
+                    <span id="status-message-text"></span>
+                    <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" onclick="this.parentElement.style.display='none'">X</button>
+                </div>
+
+                <!-- Current Shift Details Card -->
+                <div class="card" id="current-shift-card">
+                    <div class="card-title">Turno Actual</div>
+                    <div id="current-shift-loading" class="loader-container">
+                        <div class="loader"></div>
+                        <span>Cargando datos del turno actual...</span>
+                    </div>
+                    <div id="current-shift-info" style="display: none;">
+                        <div class="kpi-grid">
+                            <div class="kpi-card">
+                                <div class="kpi-label">Estado</div>
+                                <div class="kpi-value"><span id="shift-status-text" class="status-badge"></span></div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label">Fecha del Turno</div>
+                                <div class="kpi-value" id="shift-date-text">--</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label">Turno / Jornada</div>
+                                <div class="kpi-value" id="shift-name-text">--</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label">Supervisor</div>
+                                <div class="kpi-value" id="shift-supervisor-text">--</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label">Operador</div>
+                                <div class="kpi-value" id="shift-operador-text">--</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div>
+                                <p><strong>Hora Inicio:</strong> <span id="shift-start-time-text">--</span></p>
+                                <p><strong>Hora Término:</strong> <span id="shift-end-time-text">--</span></p>
+                            </div>
+                            <div>
+                                <p><strong>Observaciones:</strong></p>
+                                <p id="shift-observations-text" style="color: var(--text-secondary); italic;">--</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="current-shift-empty" style="display: none; text-align: center; color: var(--text-secondary); padding: 20px 0;">
+                        No existe ningún turno activo en el sistema.
+                    </div>
+                </div>
+
+                <div class="grid-2col">
+                    <!-- Start Shift Form -->
+                    <div class="card" id="start-shift-panel">
+                        <div class="card-title">Iniciar Nuevo Turno</div>
+                        <form id="start-shift-form">
+                            <div style="display: flex; flex-direction: column; gap: 16px;">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="fecha_turno">Fecha del Turno</label>
+                                        <input type="date" id="fecha_turno" class="form-control" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="turno">Turno</label>
+                                        <select id="turno" class="form-control" required>
+                                            <option value="T1">T1</option>
+                                            <option value="T2">T2</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="jornada">Jornada</label>
+                                        <select id="jornada" class="form-control" required>
+                                            <option value="DIA">DIA</option>
+                                            <option value="NOCHE">NOCHE</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="id_supervisor">Supervisor</label>
+                                        <select id="id_supervisor" class="form-control" required>
+                                            <option value="">Seleccione...</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="id_operador">Operador</label>
+                                        <select id="id_operador" class="form-control" required>
+                                            <option value="">Seleccione...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                 <div class="form-grid">
+                                     <div class="form-group">
+                                         <label for="hora_inicio">Hora Inicio</label>
+                                         <input type="time" id="hora_inicio" class="form-control" required>
+                                     </div>
+                                     <div class="form-group">
+                                         <label for="hora_colacion">Hora Colación</label>
+                                         <input type="time" id="hora_colacion" class="form-control" required>
+                                     </div>
+                                     <div class="form-group">
+                                         <label for="hora_fin">Hora Fin</label>
+                                         <input type="time" id="hora_fin" class="form-control" required>
+                                     </div>
+                                 </div>
+                                <div style="display: flex; justify-content: flex-end;">
+                                    <button type="submit" class="btn btn-primary" id="btn-start-shift">Iniciar Turno</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Close Shift Form -->
+                    <div class="card" id="close-shift-panel">
+                        <div class="card-title">Cerrar Turno Activo</div>
+                        <form id="close-shift-form">
+                            <div style="display: flex; flex-direction: column; gap: 16px;">
+                                <div class="form-group">
+                                    <label for="close_observaciones">Observaciones de Cierre</label>
+                                    <textarea id="close_observaciones" rows="4" class="form-control" placeholder="Escriba comentarios o incidencias ocurridas durante el turno..." required></textarea>
+                                </div>
+                                <div style="display: flex; justify-content: flex-end;">
+                                    <button type="submit" class="btn btn-danger" id="btn-close-shift" disabled>Cerrar Turno</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api-client-v2.js?v=2"></script>
+    <script src="../assets/layout.js?v=2"></script>
+    <script src="../js/turnos.js?v=2"></script>
+</body>
+</html>

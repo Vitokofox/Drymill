@@ -1,0 +1,11 @@
+{
+  "jornada": null,
+  "nombre": "Turno Test OK",
+  "inicio": "08:00",
+  "termino": "20:00",
+  "colacion": "13:00",
+  "supervisor": "Supervisor Test",
+  "operador": "Operador Test",
+  "line_fill_green_percent": 95.0,
+  "line_fill_amber_percent": 80.0
+}

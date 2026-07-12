@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DryMill 2.0 - Brechas de Alimentación</title>
+    <link rel="stylesheet" href="/index.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            min-height: 100vh;
+            margin: 0;
+            background:
+                radial-gradient(circle at 12% 16%, rgba(234, 118, 0, 0.26), transparent 30%),
+                radial-gradient(circle at 84% 12%, rgba(191, 184, 0, 0.18), transparent 26%),
+                linear-gradient(145deg, #3a342d 0%, #231f1b 38%, #161412 100%);
+            color: var(--color-text-bright);
+            display: flex;
+        }
+
+        .sidebar {
+            width: 220px;
+            background: rgba(23, 21, 19, 0.98);
+            border-right: 1px solid rgba(223, 209, 167, 0.2);
+            padding: 1.5rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-brand {
+            padding: 0 1.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(223, 209, 167, 0.2);
+            padding-bottom: 1rem;
+        }
+
+        .sidebar-brand-text {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--color-accent-gold);
+            font-weight: 700;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 0 1rem;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.9rem 1rem;
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--color-text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            transition: all 0.25s ease;
+            border: 1px solid transparent;
+        }
+
+        .sidebar-link:hover {
+            color: var(--color-text-bright);
+            background: rgba(191, 184, 0, 0.12);
+            border-color: rgba(191, 184, 0, 0.3);
+        }
+
+        .sidebar-link.active {
+            background: rgba(191, 184, 0, 0.18);
+            color: var(--color-accent-gold);
+            border-color: rgba(191, 184, 0, 0.4);
+        }
+
+        .sidebar-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            margin-left: 220px;
+            flex: 1;
+            padding: 1.5rem;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            color: var(--color-neutral-beige);
+            margin-bottom: 0.4rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .page-subtitle {
+            color: var(--color-text-muted);
+            font-size: 0.9rem;
+        }
+
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-card {
+            background: linear-gradient(140deg, rgba(124, 114, 103, 0.34), rgba(23, 21, 19, 0.96));
+            border: 1px solid rgba(223, 209, 167, 0.32);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .status-label {
+            color: var(--color-text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            margin-bottom: 0.3rem;
+        }
+
+        .status-value {
+            font-size: 1.6rem;
+            color: var(--color-accent-gold);
+            font-weight: 700;
+        }
+
+        .table-container {
+            background: linear-gradient(140deg, rgba(124, 114, 103, 0.34), rgba(23, 21, 19, 0.96));
+            border: 1px solid rgba(223, 209, 167, 0.32);
+            border-radius: 18px;
+            padding: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .table-title {
+            font-size: 1.1rem;
+            color: var(--color-accent-gold);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .gap-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .gap-table th,
+        .gap-table td {
+            padding: 0.9rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(223, 209, 167, 0.12);
+        }
+
+        .gap-table th {
+            color: var(--color-neutral-beige);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            background: rgba(105, 97, 88, 0.34);
+            font-weight: 700;
+        }
+
+        .gap-table td {
+            color: var(--color-text-bright);
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .gap-type-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .gap-type-tag.real {
+            background: rgba(234, 118, 0, 0.16);
+            color: #ffbf87;
+            border: 1px solid rgba(234, 118, 0, 0.3);
+        }
+
+        .gap-type-tag.micro {
+            background: rgba(191, 184, 0, 0.18);
+            color: var(--color-neutral-beige);
+            border: 1px solid rgba(191, 184, 0, 0.28);
+        }
+
+        .gap-number {
+            color: var(--color-accent-gold);
+            font-weight: 700;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 180px;
+                padding: 1rem 0;
+            }
+
+            .sidebar-brand {
+                padding: 0 1rem;
+                margin-bottom: 1.5rem;
+                padding-bottom: 0.8rem;
+            }
+
+            .main-content {
+                margin-left: 180px;
+            }
+
+            .gap-table th,
+            .gap-table td {
+                padding: 0.6rem;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                border-bottom: 1px solid rgba(223, 209, 167, 0.2);
+                margin-bottom: 1rem;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+
+            .sidebar-nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+
+            .status-bar {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .gap-table th:nth-child(3),
+            .gap-table td:nth-child(3),
+            .gap-table th:nth-child(4),
+            .gap-table td:nth-child(4) {
+                display: none;
+            }
+        }
+    </style>
+  <script src="/vendor/left-nav.js"></script>
+  <script src="/api-client.js"></script>
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-text">DryMill 2.0</div>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/index.html" class="sidebar-link">
+                <span class="sidebar-icon">🏠</span>
+                <span>Inicio</span>
+            </a>
+            <a href="/indicadores_en_linea.html" class="sidebar-link">
+                <span class="sidebar-icon">📊</span>
+                <span>Indicadores</span>
+            </a>
+            <a href="/brechas_alimentacion.html" class="sidebar-link active">
+                <span class="sidebar-icon">⏱️</span>
+                <span>Brechas</span>
+            </a>
+            <a href="/piezas_online.html" class="sidebar-link">
+                <span class="sidebar-icon">🔴</span>
+                <span>Piezas Online</span>
+            </a>
+            <a href="/configuracion.html" class="sidebar-link">
+                <span class="sidebar-icon">⚙️</span>
+                <span>Config</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <section class="page-header">
+            <h1 class="page-title">Brechas de Alimentación</h1>
+            <p class="page-subtitle">Análisis de vacios entre piezas efectivas cuando la línea está funcionando.</p>
+        </section>
+
+        <section class="status-bar">
+            <div class="status-card">
+                <div class="status-label">Brechas Reales (≥3s)</div>
+                <div class="status-value" id="realGapsCount">0</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">Tiempo Vacío Real</div>
+                <div class="status-value" id="realGapsTime">0.0 min</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">Brechas ≥5s</div>
+                <div class="status-value" id="gaps5Count">0</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">Brechas ≥10s</div>
+                <div class="status-value" id="gaps10Count">0</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">Microvacíos (<3s)</div>
+                <div class="status-value" id="microGapsTime">0.0 min</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">Cadencia Nominal</div>
+                <div class="status-value" id="nominalGap">0.43 s</div>
+            </div>
+        </section>
+
+        <section class="table-container">
+            <h2 class="table-title">Top 20 Mayores Brechas Detectadas</h2>
+            <table class="gap-table">
+                <thead>
+                    <tr>
+                        <th>Inicio</th>
+                        <th>Fin</th>
+                        <th>Gap Total [s]</th>
+                        <th>Vacío Neto [s]</th>
+                        <th>Tipo</th>
+                    </tr>
+                </thead>
+                <tbody id="gapTableBody"></tbody>
+            </table>
+        </section>
+    </div>
+
+    <script>
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProtocol}//${window.location.host}/ws/live`;
+
+        const state = {
+            woodShortageMinutes: 0,
+            woodShortageEvents: 0,
+            microGapMinutes: 0,
+            microGapEvents: 0,
+            gapEventsGe3s: 0,
+            gapEventsGe5s: 0,
+            gapEventsGe10s: 0,
+            nominalGapSeconds: 0,
+            realGapThresholdSeconds: 3,
+            topEmptyGaps: [],
+            lastEffectivePieceAt: null,
+            lastUpdate: null,
+        };
+
+        function safeFloat(value) {
+            if (value == null) return 0;
+            const parsed = parseFloat(value);
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+
+        function parseMaybeDate(value) {
+            if (!value) return null;
+            const parsed = new Date(value);
+            return Number.isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        function formatNumber(value, decimals = 0) {
+            return Number(value || 0).toLocaleString('es-CL', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals,
+            });
+        }
+
+        function formatDateTime(dateValue) {
+            const date = parseMaybeDate(dateValue) || dateValue;
+            if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '--';
+            return date.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        function renderGapTable() {
+            const tableBody = document.getElementById('gapTableBody');
+            tableBody.innerHTML = '';
+
+            if (!Array.isArray(state.topEmptyGaps) || state.topEmptyGaps.length === 0) {
+                const row = tableBody.insertRow();
+                row.innerHTML = '<td colspan="5" style="text-align:center; color: var(--color-text-muted);">Sin brechas registradas en el turno.</td>';
+                return;
+            }
+
+            state.topEmptyGaps
+                .slice()
+                .sort((left, right) => (right.gap_seconds || 0) - (left.gap_seconds || 0))
+                .slice(0, 20)
+                .forEach((gap, index) => {
+                    const row = tableBody.insertRow();
+                    const gapType = gap.type === 'real' ? 'real' : 'micro';
+                    row.innerHTML = `
+                        <td>${formatDateTime(gap.start)}</td>
+                        <td>${formatDateTime(gap.end)}</td>
+                        <td><span class="gap-number">${formatNumber(gap.gap_seconds, 2)}</span></td>
+                        <td>${formatNumber(gap.empty_seconds, 2)}</td>
+                        <td><span class="gap-type-tag ${gapType}">${gapType === 'real' ? 'Real' : 'Micro'}</span></td>
+                    `;
+                });
+        }
+
+        function renderDashboard() {
+            document.getElementById('realGapsCount').textContent = formatNumber(state.gapEventsGe3s, 0);
+            document.getElementById('realGapsTime').textContent = `${formatNumber(state.woodShortageMinutes, 1)} min`;
+            document.getElementById('gaps5Count').textContent = formatNumber(state.gapEventsGe5s, 0);
+            document.getElementById('gaps10Count').textContent = formatNumber(state.gapEventsGe10s, 0);
+            document.getElementById('microGapsTime').textContent = `${formatNumber(state.microGapMinutes, 1)} min`;
+            document.getElementById('nominalGap').textContent = `${formatNumber(state.nominalGapSeconds, 2)} s`;
+            renderGapTable();
+        }
+
+        function registerGap(gap) {
+            if (!gap || !Number.isFinite(gap.gap_seconds)) return;
+            state.topEmptyGaps = [...(state.topEmptyGaps || []), gap]
+                .sort((left, right) => (right.gap_seconds || 0) - (left.gap_seconds || 0))
+                .slice(0, 50);
+        }
+
+        function registerAcceptedPieceGap(pieceTimestamp) {
+            const currentTimestamp = parseMaybeDate(pieceTimestamp) || new Date();
+            const nominalGapSeconds = state.nominalGapSeconds > 0
+                ? state.nominalGapSeconds
+                : 0.43;
+            const realGapThresholdSeconds = state.realGapThresholdSeconds || 3.0;
+
+            if (state.lastEffectivePieceAt instanceof Date && !Number.isNaN(state.lastEffectivePieceAt.getTime())) {
+                const gapSeconds = Math.max(0, (currentTimestamp - state.lastEffectivePieceAt) / 1000);
+                const emptySeconds = Math.max(0, gapSeconds - nominalGapSeconds);
+                if (emptySeconds > 0) {
+                    const gap = {
+                        start: state.lastEffectivePieceAt.toISOString(),
+                        end: currentTimestamp.toISOString(),
+                        gap_seconds: gapSeconds,
+                        empty_seconds: emptySeconds,
+                        type: gapSeconds >= realGapThresholdSeconds ? 'real' : 'micro',
+                    };
+                    registerGap(gap);
+
+                    if (gapSeconds >= realGapThresholdSeconds) {
+                        state.woodShortageMinutes += emptySeconds / 60;
+                        state.woodShortageEvents += 1;
+                        state.gapEventsGe3s += 1;
+                    } else {
+                        state.microGapMinutes += emptySeconds / 60;
+                        state.microGapEvents += 1;
+                    }
+                    if (gapSeconds >= 5) {
+                        state.gapEventsGe5s += 1;
+                    }
+                    if (gapSeconds >= 10) {
+                        state.gapEventsGe10s += 1;
+                    }
+                    renderDashboard();
+                }
+            }
+
+            state.lastEffectivePieceAt = currentTimestamp;
+        }
+
+        async function loadInitialStats() {
+            const response = await apiClient.fetch('/api/stats/today');
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+
+            state.woodShortageMinutes = safeFloat(data.wood_shortage_minutes);
+            state.woodShortageEvents = safeFloat(data.wood_shortage_events);
+            state.microGapMinutes = safeFloat(data.micro_gap_minutes);
+            state.microGapEvents = safeFloat(data.micro_gap_events);
+            state.gapEventsGe3s = safeFloat(data.gap_events_ge_3s);
+            state.gapEventsGe5s = safeFloat(data.gap_events_ge_5s);
+            state.gapEventsGe10s = safeFloat(data.gap_events_ge_10s);
+            state.nominalGapSeconds = safeFloat(data.nominal_gap_seconds);
+            state.realGapThresholdSeconds = safeFloat(data.real_gap_threshold_seconds) || 3;
+            state.topEmptyGaps = Array.isArray(data.top_empty_gaps) ? data.top_empty_gaps : [];
+            state.lastEffectivePieceAt = parseMaybeDate(data.last_effective_piece_at);
+            state.lastUpdate = parseMaybeDate(data.timestamp) || new Date();
+            renderDashboard();
+        }
+
+        function connectWS() {
+            const socket = new WebSocket(wsUrl);
+
+            socket.onopen = () => {
+                console.log('Conectado a WebSocket');
+            };
+
+            socket.onmessage = event => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    if (payload.type === 'piece_update' && payload.data) {
+                        const piece = payload.data;
+                        if (piece.reject !== true && piece.stop !== true) {
+                            registerAcceptedPieceGap(piece.created_at);
+                        }
+                    }
+                } catch (error) {
+                    console.error('WS error', error);
+                }
+            };
+
+            socket.onclose = () => {
+                console.log('WebSocket desconectado, reintentando...');
+                window.setTimeout(connectWS, 3000);
+            };
+        }
+
+        async function bootstrap() {
+            connectWS();
+            try {
+                await loadInitialStats();
+            } catch (error) {
+                console.error('Error al cargar estadísticas:', error);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', bootstrap);
+        window.setInterval(loadInitialStats, 60000);
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+

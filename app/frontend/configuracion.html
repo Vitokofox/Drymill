@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DryMill 2.0 - Configuracion</title>
+    <link rel="stylesheet" href="/index.css">
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.5rem;
+            background: radial-gradient(circle at 12% 14%, rgba(234, 118, 0, 0.18), transparent 35%),
+                        radial-gradient(circle at 88% 10%, rgba(191, 184, 0, 0.14), transparent 35%),
+                        linear-gradient(155deg, #1f1d1a, #141414 60%);
+            color: var(--color-text-bright);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .title {
+            margin: 0;
+            color: var(--color-accent-gold);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .subtitle {
+            margin: 0.25rem 0 0;
+            color: var(--color-text-muted);
+            font-size: 0.95rem;
+        }
+
+        .btn-link {
+            display: inline-block;
+            border: 1px solid rgba(223, 209, 167, 0.38);
+            border-radius: 10px;
+            padding: 0.55rem 0.9rem;
+            text-decoration: none;
+            color: var(--color-text-bright);
+            background: rgba(105, 97, 88, 0.58);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+
+        .btn-link:hover {
+            border-color: var(--color-accent-gold);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        .panel {
+            background: linear-gradient(140deg, rgba(105, 97, 88, 0.27), rgba(26, 26, 26, 0.88));
+            border: 1px solid rgba(223, 209, 167, 0.28);
+            border-radius: 16px;
+            padding: 1.25rem;
+            box-shadow: 0 15px 34px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .panel h2 {
+            margin: 0 0 0.2rem;
+            color: var(--color-accent-gold);
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .field {
+            margin-bottom: 0.2rem;
+        }
+
+        .field label {
+            display: block;
+            color: var(--color-text-muted);
+            font-size: 0.78rem;
+            margin-bottom: 0.28rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .control {
+            width: 100%;
+            border: 1px solid rgba(223, 209, 167, 0.24);
+            border-radius: 10px;
+            padding: 0.58rem 0.68rem;
+            background: linear-gradient(135deg, rgba(21, 21, 21, 0.9), rgba(36, 33, 29, 0.95));
+            color: var(--color-text-bright);
+            box-sizing: border-box;
+        }
+
+        /* Asegura legibilidad en desplegables del sistema */
+        select.control,
+        select.control option {
+            background-color: #1f1f1f;
+            color: #f5f5f7;
+        }
+
+        select.control option:checked,
+        select.control option:hover {
+            background-color: #bfb800;
+            color: #1a1a1a;
+        }
+
+        .control:focus {
+            outline: none;
+            border-color: var(--color-accent-gold);
+            box-shadow: 0 0 0 2px rgba(191, 184, 0, 0.22);
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr;
+            margin-top: 0.2rem;
+        }
+
+        .btn {
+            border: 1px solid rgba(223, 209, 167, 0.28);
+            border-radius: 10px;
+            padding: 0.58rem 0.8rem;
+            background: rgba(105, 97, 88, 0.58);
+            color: var(--color-text-bright);
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            border-color: var(--color-accent-gold);
+            background: rgba(234, 118, 0, 0.7);
+            color: #ffffff;
+        }
+
+        .msg {
+            margin-top: 1.25rem;
+            min-height: 22px;
+            border-radius: 10px;
+            padding: 0.6rem 0.7rem;
+            border: 1px solid rgba(223, 209, 167, 0.2);
+            background: rgba(32, 29, 24, 0.72);
+            color: var(--color-text-muted);
+            font-size: 0.88rem;
+            transition: all 0.25s ease;
+        }
+
+        .help {
+            margin-top: 0.8rem;
+            color: var(--color-text-muted);
+            font-size: 0.85rem;
+        }
+
+        .table-wrap {
+            border: 1px solid rgba(223, 209, 167, 0.15);
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(17, 15, 13, 0.3);
+            margin-top: 0.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.55rem 0.65rem;
+            border-bottom: 1px solid rgba(77, 70, 56, 0.4);
+            font-size: 0.85rem;
+        }
+
+        th {
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.5px;
+            background: rgba(39, 34, 27, 0.95);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.45rem;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+        .badge.active {
+            background: rgba(84, 209, 122, 0.15);
+            color: #54d17a;
+            border: 1px solid rgba(84, 209, 122, 0.3);
+        }
+
+        .empty {
+            padding: 1rem;
+            color: var(--color-text-muted);
+            text-align: center;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <script src="/vendor/left-nav.js"></script>
+    <script src="/api-client.js"></script>
+</head>
+<body>
+    <div class="page">
+        <div class="topbar">
+            <div>
+                <h1 class="title">Configuracion de Catálogos</h1>
+                <p class="subtitle">Administre los catálogos PostgreSQL de supervisores, operadores, productos y escuadrías.</p>
+            </div>
+            <a href="/index.html" class="btn-link">Volver a inicio de turno</a>
+        </div>
+
+        <div class="grid">
+            <!-- PANEL: SUPERVISORES -->
+            <section class="panel">
+                <h2>Supervisores</h2>
+                <div class="field">
+                    <label for="supervisorInput">Nombre supervisor</label>
+                    <input id="supervisorInput" class="control" type="text" maxlength="80" placeholder="Nombre completo">
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" id="addSupervisor">Agregar Supervisor</button>
+                </div>
+                
+                <div class="table-wrap" style="max-height: 250px; overflow-y: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="supervisoresTableBody">
+                            <tr><td colspan="2" class="empty">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- PANEL: OPERADORES -->
+            <section class="panel">
+                <h2>Operadores</h2>
+                <div class="field">
+                    <label for="operadorInput">Nombre operador</label>
+                    <input id="operadorInput" class="control" type="text" maxlength="80" placeholder="Nombre completo">
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" id="addOperador">Agregar Operador</button>
+                </div>
+                
+                <div class="table-wrap" style="max-height: 250px; overflow-y: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="operadoresTableBody">
+                            <tr><td colspan="2" class="empty">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- PANEL: PRODUCTOS -->
+            <section class="panel">
+                <h2>Productos</h2>
+                <div class="field">
+                    <label for="productoNombreInput">Nombre producto</label>
+                    <input id="productoNombreInput" class="control" type="text" maxlength="100" placeholder="Nombre del producto">
+                </div>
+                <div class="field">
+                    <label for="productoMercadoInput">Mercado</label>
+                    <input id="productoMercadoInput" class="control" type="text" maxlength="50" placeholder="Ej: Nacional, Exportación">
+                </div>
+                <div class="field">
+                    <label for="productoLineaSelect">Línea</label>
+                    <select id="productoLineaSelect" class="control">
+                        <option value="AMBAS">AMBAS</option>
+                        <option value="CEPILLADORA">CEPILLADORA</option>
+                        <option value="SORTER">SORTER</option>
+                    </select>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" id="addProducto">Agregar Producto</button>
+                </div>
+                
+                <div class="table-wrap" style="max-height: 250px; overflow-y: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Mercado</th>
+                                <th>Línea</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productosTableBody">
+                            <tr><td colspan="4" class="empty">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- PANEL: ESCUADRÍAS -->
+            <section class="panel">
+                <h2>Escuadrías</h2>
+                <div class="field">
+                    <label for="escuadriaCodigoInput">Código / Nombre</label>
+                    <input id="escuadriaCodigoInput" class="control" type="text" maxlength="50" placeholder="Ej: 22x115">
+                </div>
+                <div class="field">
+                    <label for="escuadriaEspesorInput">Espesor nominal (mm)</label>
+                    <input id="escuadriaEspesorInput" class="control" type="number" step="0.1" min="0" placeholder="Opcional">
+                </div>
+                <div class="field">
+                    <label for="escuadriaAnchoInput">Ancho nominal (mm)</label>
+                    <input id="escuadriaAnchoInput" class="control" type="number" step="0.1" min="0" placeholder="Opcional">
+                </div>
+                <div class="field">
+                    <label for="escuadriaPotencialInput">Potencial (LPM)</label>
+                    <input id="escuadriaPotencialInput" class="control" type="number" step="1" min="0" value="90">
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn" id="addEscuadria">Agregar Escuadría</button>
+                    <div class="field" style="margin-top:1rem;">
+                        <label for="escuadriaFileInput">Carga masiva desde Excel</label>
+                        <input id="escuadriaFileInput" type="file" accept=".xlsx" class="control"/>
+                        <button class="btn" id="previewImportEscuadria" style="margin-top:0.4rem;">Previsualizar carga</button>
+                        <button class="btn" id="importEscuadria" style="margin-top:0.4rem;">Importar escuadrías</button>
+                    </div>
+                    <div id="importResult" class="msg" style="margin-top:0.5rem;"></div>
+                </div>
+                
+                <div class="table-wrap" style="max-height: 250px; overflow-y: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Espesor (mm)</th>
+                                <th>Ancho (mm)</th>
+                                <th>Potencial</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="escuadriasTableBody">
+                            <tr><td colspan="5" class="empty">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div id="msg" class="msg">Listo para administrar catálogos.</div>
+        <p class="help">Nota: Todos los datos modificados aquí se persisten directamente en la base de datos PostgreSQL de producción.</p>
+    </div>
+
+    <script>
+        const msg = document.getElementById('msg');
+        // Edit state variables
+        let editSupervisorId = null;
+        let editOperadorId = null;
+        let editProductoId = null;
+        let editEscuadriaId = null;
+
+        function setMsg(text, isError) {
+            msg.textContent = text;
+            msg.style.color = isError ? '#f07f7f' : '#dfd1a7';
+            msg.style.borderColor = isError ? 'rgba(240,127,127,0.45)' : 'rgba(223,209,167,0.45)';
+        }
+
+        // --- Carga de Catálogos ---
+
+        async function loadSupervisores() {
+            const body = document.getElementById('supervisoresTableBody');
+            try {
+                const list = await apiClient.getSupervisores();
+                if (!list.length) {
+                    body.innerHTML = '<tr><td colspan="3" class="empty">No hay supervisores activos.</td></tr>';
+                    return;
+                }
+                body.innerHTML = list.map(item => `
+                    <tr>
+                        <td>${item.nombre}</td>
+                        <td><span class="badge active">Activo</span></td>
+                        <td>
+                             <button class="btn edit-btn" data-id="${item.id_supervisor}" data-catalog="supervisor" aria-label="Editar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.207 14.5a.5.5 0 0 1-.168.11l-4 1a.5.5 0 0 1-.63-.63l1-4a.5.5 0 0 1 .11-.168L12.146.146zM11.207 2L3 10.207V13h2.793L14 4.793 11.207 2z"/></svg></button>
+                             <button class="btn delete-btn" data-id="${item.id_supervisor}" data-catalog="supervisor" aria-label="Eliminar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg></button>
+                         </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                body.innerHTML = `<tr><td colspan="3" class="empty" style="color: #f07f7f;">Error: ${err.message}</td></tr>`;
+                throw err;
+            }
+        }
+
+        async function loadOperadores() {
+            const body = document.getElementById('operadoresTableBody');
+            try {
+                const list = await apiClient.getOperadores();
+                if (!list.length) {
+                    body.innerHTML = '<tr><td colspan="3" class="empty">No hay operadores activos.</td></tr>';
+                    return;
+                }
+                body.innerHTML = list.map(item => `
+                    <tr>
+                        <td>${item.nombre}</td>
+                        <td><span class="badge active">Activo</span></td>
+                        <td>
+                             <button class="btn edit-btn" data-id="${item.id_operador}" data-catalog="operador" aria-label="Editar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.207 14.5a.5.5 0 0 1-.168.11l-4 1a.5.5 0 0 1-.63-.63l1-4a.5.5 0 0 1 .11-.168L12.146.146zM11.207 2L3 10.207V13h2.793L14 4.793 11.207 2z"/></svg></button>
+                             <button class="btn delete-btn" data-id="${item.id_operador}" data-catalog="operador" aria-label="Eliminar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg></button>
+                         </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                body.innerHTML = `<tr><td colspan="3" class="empty" style="color: #f07f7f;">Error: ${err.message}</td></tr>`;
+                throw err;
+            }
+        }
+
+        async function loadProductos() {
+            const body = document.getElementById('productosTableBody');
+            try {
+                const list = await apiClient.getProductos();
+                if (!list.length) {
+                    body.innerHTML = '<tr><td colspan="5" class="empty">No hay productos activos.</td></tr>';
+                    return;
+                }
+                body.innerHTML = list.map(item => `
+                    <tr>
+                        <td>${item.nombre}</td>
+                        <td>${item.mercado}</td>
+                        <td>${item.linea}</td>
+                        <td><span class="badge active">Activo</span></td>
+                        <td>
+                             <button class="btn edit-btn" data-id="${item.id_producto}" data-catalog="producto" aria-label="Editar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.207 14.5a.5.5 0 0 1-.168.11l-4 1a.5.5 0 0 1-.63-.63l1-4a.5.5 0 0 1 .11-.168L12.146.146zM11.207 2L3 10.207V13h2.793L14 4.793 11.207 2z"/></svg></button>
+                             <button class="btn delete-btn" data-id="${item.id_producto}" data-catalog="producto" aria-label="Eliminar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg></button>
+                         </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                body.innerHTML = `<tr><td colspan="5" class="empty" style="color: #f07f7f;">Error: ${err.message}</td></tr>`;
+                throw err;
+            }
+        }
+
+        async function loadEscuadrias() {
+            const body = document.getElementById('escuadriasTableBody');
+            try {
+                const list = await apiClient.getEscuadrias();
+                if (!list.length) {
+                    body.innerHTML = '<tr><td colspan="5" class="empty">No hay escuadrías activas.</td></tr>';
+                    return;
+                }
+                body.innerHTML = list.map(item => `
+                    <tr>
+                        <td>${item.codigo}</td>
+                        <td>${item.espesor_mm !== null ? item.espesor_mm : '-'}</td>
+                        <td>${item.ancho_mm !== null ? item.ancho_mm : '-'}</td>
+                        <td>${item.potencial_lpm}</td>
+                        <td><span class="badge active">Activo</span></td>
+                        <td>
+                             <button class="btn edit-btn" data-id="${item.id_escuadria}" data-catalog="escuadria" aria-label="Editar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.207 14.5a.5.5 0 0 1-.168.11l-4 1a.5.5 0 0 1-.63-.63l1-4a.5.5 0 0 1 .11-.168L12.146.146zM11.207 2L3 10.207V13h2.793L14 4.793 11.207 2z"/></svg></button>
+                             <button class="btn delete-btn" data-id="${item.id_escuadria}" data-catalog="escuadria" aria-label="Eliminar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg></button>
+                         </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                body.innerHTML = `<tr><td colspan="5" class="empty" style="color: #f07f7f;">Error: ${err.message}</td></tr>`;
+                throw err;
+            }
+        }
+
+        async function loadAll() {
+            setMsg('Cargando catálogos de PostgreSQL...', false);
+            try {
+                await Promise.all([
+                    loadSupervisores(),
+                    loadOperadores(),
+                    loadProductos(),
+                    loadEscuadrias()
+                ]);
+                setMsg('Catálogos cargados correctamente.', false);
+            } catch (err) {
+                setMsg(`Error de conexión o carga: ${err.message}`, true);
+            }
+        }
+
+        // --- Event Listeners para Agregación ---
+
+        // Agregar / Actualizar Supervisor
+        document.getElementById('addSupervisor').addEventListener('click', async () => {
+            const nombre = document.getElementById('supervisorInput').value.trim();
+            if (!nombre) { setMsg('Debe ingresar el nombre del supervisor.', true); return; }
+            try {
+                if (editSupervisorId) {
+                    setMsg('Actualizando supervisor...', false);
+                    await apiClient.fetch(`/api/config/supervisores/${encodeURIComponent(editSupervisorId)}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ nombre })
+                    });
+                    setMsg('Supervisor actualizado con éxito.', false);
+                } else {
+                    setMsg('Agregando supervisor...', false);
+                    await apiClient.createSupervisor({ nombre });
+                    setMsg('Supervisor agregado con éxito.', false);
+                }
+                document.getElementById('supervisorInput').value = '';
+                await loadSupervisores();
+                resetEditState();
+            } catch (err) {
+                setMsg('Error al procesar supervisor: ' + err.message, true);
+            }
+        });
+
+        // Agregar Operador
+        document.getElementById('addOperador').addEventListener('click', async () => {
+            const nombre = document.getElementById('operadorInput').value.trim();
+            if (!nombre) {
+                setMsg('Debe ingresar el nombre del operador.', true);
+                return;
+            }
+            try {
+                setMsg('Agregando operador...', false);
+                await apiClient.createOperador({ nombre });
+                document.getElementById('operadorInput').value = '';
+                await loadOperadores();
+                setMsg(`Operador '${nombre}' agregado con éxito.`, false);
+            } catch (err) {
+                setMsg(`Error al agregar operador: ${err.message}`, true);
+            }
+        });
+
+        // Agregar Producto
+        document.getElementById('addProducto').addEventListener('click', async () => {
+            const nombre = document.getElementById('productoNombreInput').value.trim();
+            const mercado = document.getElementById('productoMercadoInput').value.trim();
+            const linea = document.getElementById('productoLineaSelect').value;
+            if (!nombre || !mercado || !linea) {
+                setMsg('Debe completar todos los campos del producto.', true);
+                return;
+            }
+            try {
+                setMsg('Agregando producto...', false);
+                await apiClient.createProducto({ nombre, mercado, linea });
+                document.getElementById('productoNombreInput').value = '';
+                document.getElementById('productoMercadoInput').value = '';
+                await loadProductos();
+                setMsg(`Producto '${nombre}' agregado con éxito.`, false);
+            } catch (err) {
+                setMsg(`Error al agregar producto: ${err.message}`, true);
+            }
+        });
+
+        // Agregar Escuadría
+        document.getElementById('addEscuadria').addEventListener('click', async () => {
+            const codigo = document.getElementById('escuadriaCodigoInput').value.trim();
+            const espesorRaw = document.getElementById('escuadriaEspesorInput').value.trim();
+            const anchoRaw = document.getElementById('escuadriaAnchoInput').value.trim();
+            const potencialRaw = document.getElementById('escuadriaPotencialInput').value.trim();
+
+            if (!codigo) {
+                setMsg('Debe ingresar el código de la escuadría.', true);
+                return;
+            }
+            if (!potencialRaw || isNaN(Number(potencialRaw)) || Number(potencialRaw) < 0) {
+                setMsg('Debe ingresar un potencial LPM válido (mayor o igual a 0).', true);
+                return;
+            }
+
+            const espesor_mm = espesorRaw === '' ? null : Number(espesorRaw);
+            const ancho_mm = anchoRaw === '' ? null : Number(anchoRaw);
+            const potencial_lpm = Number(potencialRaw);
+
+            if (espesor_mm !== null && espesor_mm <= 0) {
+                setMsg('El espesor nominal debe ser mayor a 0.', true);
+                return;
+            }
+            if (ancho_mm !== null && ancho_mm <= 0) {
+                setMsg('El ancho nominal debe ser mayor a 0.', true);
+                return;
+            }
+
+            try {
+                setMsg('Agregando escuadría...', false);
+                await apiClient.createEscuadria({ codigo, espesor_mm, ancho_mm, potencial_lpm });
+                document.getElementById('escuadriaCodigoInput').value = '';
+                document.getElementById('escuadriaEspesorInput').value = '';
+                document.getElementById('escuadriaAnchoInput').value = '';
+                document.getElementById('escuadriaPotencialInput').value = '90';
+                await loadEscuadrias();
+                setMsg(`Escuadría '${codigo}' agregada con éxito.`, false);
+            } catch (err) {
+                setMsg(`Error al agregar escuadría: ${err.message}`, true);
+            }
+        });
+
+        // Inicialización
+        window.addEventListener('DOMContentLoaded', loadAll);
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>

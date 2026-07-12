@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DryMill 2.0 - Reporte Turno Sorter</title>
+    <link rel="stylesheet" href="/index.css">
+    <link rel="stylesheet" href="/vendor/flatpickr.min.css">
+    <script src="/vendor/flatpickr.min.js"></script>
+    <script src="/vendor/flatpickr.es.js"></script>
+    <style>
+        .layout {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .left-panel {
+            position: sticky;
+            top: 12px;
+            align-self: start;
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
+        }
+        .turn-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            border-left: 4px solid transparent;
+            cursor: pointer;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+        }
+        .turn-item:hover {
+            background: rgba(255,255,255,0.08);
+        }
+        .turn-item.active {
+            border-left-color: var(--color-accent-gold);
+            background: rgba(223, 209, 167, 0.12);
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.7rem;
+            margin: 0.9rem 0 1.1rem;
+        }
+        .kpi-card {
+            border: 1px solid rgba(223, 209, 167, 0.25);
+            border-radius: 10px;
+            padding: 0.8rem;
+            background: rgba(0,0,0,0.15);
+        }
+        .kpi-title {
+            color: var(--color-text-muted);
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 0.25rem;
+        }
+        .kpi-value {
+            color: var(--color-accent-gold);
+            font-size: 1.7rem;
+            font-weight: 700;
+            font-family: Consolas, monospace;
+            line-height: 1.1;
+        }
+        .kpi-sub {
+            color: var(--color-text-muted);
+            font-size: 0.78rem;
+            margin-top: 0.22rem;
+        }
+        .section-title {
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            padding: 0.45rem 0.7rem;
+            background: linear-gradient(100deg, rgba(45, 64, 89, 0.85), rgba(23, 28, 40, 0.88));
+            border: 1px solid rgba(223, 209, 167, 0.3);
+            border-radius: 8px;
+            font-weight: 700;
+            color: var(--color-neutral-beige);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.7px;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid rgba(223, 209, 167, 0.25);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.02);
+        }
+        .exec-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 680px;
+        }
+        .exec-table th,
+        .exec-table td {
+            padding: 0.55rem 0.6rem;
+            border-bottom: 1px solid rgba(223, 209, 167, 0.12);
+            font-size: 0.82rem;
+            text-align: left;
+            vertical-align: top;
+        }
+        .exec-table th {
+            background: rgba(45, 64, 89, 0.75);
+            color: var(--color-neutral-beige);
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            letter-spacing: 0.5px;
+        }
+        .products-chip {
+            display: inline-block;
+            margin: 2px 4px 2px 0;
+            padding: 2px 7px;
+            border: 1px solid rgba(191, 184, 0, 0.35);
+            border-radius: 999px;
+            font-size: 0.72rem;
+            color: #dfd1a7;
+            background: rgba(191, 184, 0, 0.1);
+            white-space: nowrap;
+        }
+        .actions {
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        /* Estilos Pestañas Integrados */
+        .tab-nav {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+            padding: 0.4rem;
+            border: var(--border-glass);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.25);
+        }
+        .tab-btn {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--color-text-muted);
+            padding: 0.6rem 1.1rem;
+            cursor: pointer;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            font-size: 0.8rem;
+            transition: var(--transition-smooth);
+        }
+        .tab-btn:hover {
+            color: var(--color-text-bright);
+            border-color: rgba(191, 184, 0, 0.35);
+            background: rgba(191, 184, 0, 0.08);
+        }
+        .tab-btn.active {
+            color: #111111;
+            background: linear-gradient(95deg, var(--color-accent-gold), var(--color-accent-orange));
+            box-shadow: 0 4px 15px rgba(191, 184, 0, 0.25);
+        }
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Estilos Rejilla Tablas Desglose */
+        .desglose-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .desglose-card {
+            border: var(--border-glass);
+            border-radius: 12px;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.18);
+        }
+
+        /* Mensajes de error/advertencia */
+        .msg {
+            padding: 0.8rem 1rem;
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: none;
+        }
+        .msg.show {
+            display: block;
+        }
+        .msg.warn {
+            border-color: rgba(234, 118, 0, 0.45);
+            background: rgba(234, 118, 0, 0.12);
+            color: var(--color-accent-orange);
+        }
+        .msg.bad {
+            border-color: rgba(255, 94, 98, 0.45);
+            background: rgba(255, 94, 98, 0.12);
+            color: #ff5e62;
+        }
+
+        @media (max-width: 1100px) {
+            .layout { grid-template-columns: 1fr; }
+            .left-panel { position: static; max-height: none; }
+            .desglose-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <script src="/api-client.js"></script>
+    <script src="/vendor/left-nav.js"></script>
+</head>
+<body>
+<div class="dashboard-container">
+    <div style="display:flex; justify-content: space-between; gap:1rem; align-items:flex-end; flex-wrap:wrap;">
+        <div>
+            <h1 style="margin:0;">Reporte Turno de Produccion</h1>
+            <p style="margin:4px 0 0; color:var(--color-text-muted)">Sintesis gerencial con productividad, calidad, buzones y uso de Stacker 2.</p>
+        </div>
+        <div>
+            <a href="/bins.html" style="color:var(--color-accent-gold); text-decoration:none; margin-right: 16px;">Analisis Buzones</a>
+            <a href="/" style="color:var(--color-accent-gold); text-decoration:none;">Volver al Dashboard</a>
+        </div>
+    </div>
+
+    <div class="layout">
+        <aside class="panel left-panel">
+            <h3 style="margin-top:0;">Consulta Manual</h3>
+            <label>Inicio</label>
+            <input type="datetime-local" id="manual-start" style="width:100%; margin-bottom:10px;">
+            <label>Fin</label>
+            <input type="datetime-local" id="manual-end" style="width:100%; margin-bottom:10px;">
+            <button class="btn-primary" style="width:100%" onclick="calculateManual()">Calcular periodo</button>
+
+            <h3 style="margin-top:1.2rem;">Ultimos Turnos</h3>
+            <div id="list-container">Cargando turnos...</div>
+        </aside>
+
+        <main class="panel" id="report-detail">
+            <div id="welcome-msg" style="text-align:center; padding: 4rem 1rem;">
+                <h2 style="margin-bottom:0.5rem;">Seleccione un turno o rango para abrir el reporte ejecutivo</h2>
+                <p style="color:var(--color-text-muted)">Los KPI se calculan con datos productivos y detalle de buzones por periodo.</p>
+            </div>
+
+            <div id="report-content" style="display:none;">
+                <h2 id="rep-title" style="margin:0; color:var(--color-accent-gold);">Informe Ejecutivo</h2>
+                <p id="rep-dates" style="margin:4px 0 0.3rem; color:var(--color-text-muted)"></p>
+
+                <!-- Panel de Metadatos del Turno MES -->
+                <div id="rep-mes-metadata" style="margin: 10px 0; padding: 12px 16px; background: rgba(255,255,255,0.05); border-radius: 6px; display: none; font-size: 0.9rem; border-left: 4px solid var(--color-accent-gold); box-shadow: 0 4px 6px rgba(0,0,0,0.15);">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 8px;">
+                        <div><strong>Jornada:</strong> <span id="meta-jornada" style="color: var(--color-text-primary); font-weight: 500;">-</span></div>
+                        <div><strong>Supervisor:</strong> <span id="meta-supervisor" style="color: var(--color-text-primary); font-weight: 500;">-</span></div>
+                        <div><strong>Operador:</strong> <span id="meta-operador" style="color: var(--color-text-primary); font-weight: 500;">-</span></div>
+                        <div><strong>Estado:</strong> <span id="meta-status" style="color: var(--color-text-primary); font-weight: 500; text-transform: uppercase;">-</span></div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px; margin-top: 8px;">
+                        <div><strong>Obs. Inicio:</strong> <p id="meta-obs-inicio" style="margin: 4px 0 0; color: var(--color-text-muted); font-style: italic;"></p></div>
+                        <div><strong>Obs. Cierre:</strong> <p id="meta-obs-cierre" style="margin: 4px 0 0; color: var(--color-text-muted); font-style: italic;"></p></div>
+                    </div>
+                </div>
+
+                <!-- Pestañas de Navegación Interna -->
+                <nav class="tab-nav" aria-label="Secciones de Reporte">
+                    <button class="tab-btn active" type="button" data-tab="general">Resumen General</button>
+                    <button class="tab-btn" type="button" data-tab="despunte">Pérdida por Despunte</button>
+                </nav>
+
+                <!-- Panel 1: Resumen General -->
+                <div class="tab-panel active" id="tab-general">
+                    <div class="kpi-grid">
+                        <div class="kpi-card"><div class="kpi-title">Piezas Totales</div><div class="kpi-value" id="kpi-total">0</div><div class="kpi-sub" id="kpi-total-sub">-</div></div>
+                        <div class="kpi-card"><div class="kpi-title">PPM</div><div class="kpi-value" id="kpi-ppm">0.0</div><div class="kpi-sub" id="kpi-ppm-sub">-</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Ritmo</div><div class="kpi-value" id="kpi-ritmo">0.0%</div><div class="kpi-sub" id="kpi-ritmo-sub">0.0 ppm real</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Volumen (m3)</div><div class="kpi-value" id="kpi-vol">0.00</div><div class="kpi-sub" id="kpi-vol-sub">-</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Yield</div><div class="kpi-value" id="kpi-yield">0.0%</div><div class="kpi-sub" id="kpi-yield-sub">-</div></div>
+                        <div class="kpi-card"><div class="kpi-title">FO</div><div class="kpi-value" id="kpi-fo">0.0%</div><div class="kpi-sub" id="kpi-fo-sub">Uso x Ritmo</div></div>
+                        <div class="kpi-card"><div class="kpi-title">USO</div><div class="kpi-value" id="kpi-uso">0.0%</div><div class="kpi-sub" id="kpi-uso-sub">Utilizacion operacional</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Rechazos</div><div class="kpi-value" id="kpi-rejects">0</div><div class="kpi-sub" id="kpi-rejects-sub">-</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Duracion Efectiva</div><div class="kpi-value" id="kpi-dur">0</div><div class="kpi-sub" id="kpi-dur-sub">min</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Llenado</div><div class="kpi-value" id="kpi-fill">0.0%</div><div class="kpi-sub" id="kpi-fill-sub">0 piezas perdidas</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Tiempo Muerto</div><div class="kpi-value" id="kpi-dead">0.0 min</div><div class="kpi-sub" id="kpi-dead-sub">Falla 0.0 | Manual 0.0</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Alimentacion</div><div class="kpi-value" id="kpi-feed">0.0 min</div><div class="kpi-sub" id="kpi-feed-sub">0 brechas</div></div>
+                        <div class="kpi-card" style="border-color: rgba(92,184,92,0.45); background: rgba(92,184,92,0.08);"><div class="kpi-title">Uso Stacker 2</div><div class="kpi-value" id="kpi-st2" style="color:#7CFF95;">0.0%</div><div class="kpi-sub" id="kpi-st2-sub">0 piezas a B33</div></div>
+                        <div class="kpi-card"><div class="kpi-title">Buzones con carga</div><div class="kpi-value" id="kpi-bins">0</div><div class="kpi-sub" id="kpi-bins-sub">-</div></div>
+                    </div>
+
+                    <div class="section-title">Uso de Buzones por Periodo</div>
+                    <div class="table-wrap">
+                        <table class="exec-table">
+                            <thead>
+                            <tr>
+                                <th>Buzon</th>
+                                <th>Piezas</th>
+                                <th>Volumen m3</th>
+                                <th>% Participacion</th>
+                                <th>Detalle de Productos</th>
+                            </tr>
+                            </thead>
+                            <tbody id="bins-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Panel 2: Pérdida por Despunte (Integrado Decoplado) -->
+                <div class="tab-panel" id="tab-despunte">
+                    <!-- Banner de Alertas y Errores -->
+                    <div id="trim-loss-alert" class="msg" style="margin-bottom: 1rem;"></div>
+
+                    <!-- Spinner de Carga Desacoplado -->
+                    <div id="trim-loss-loading" style="text-align:center; padding: 3rem 1rem; color:var(--color-text-muted);">
+                        Calculando métricas de pérdida por despunte...
+                    </div>
+
+                    <!-- Contenedor de Contenido Principal -->
+                    <div id="trim-loss-content" style="display:none;">
+                        <div class="kpi-grid">
+                            <div class="kpi-card">
+                                <div class="kpi-title">Volumen Perdido</div>
+                                <div class="kpi-value" id="kpi-trim-vol" style="font-size: 1.55rem; color: var(--color-accent-orange);">0.000000</div>
+                                <div class="kpi-sub">m³ totales por pieza</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-title">Piezas Evaluadas</div>
+                                <div class="kpi-value" id="kpi-trim-eval">0</div>
+                                <div class="kpi-sub">piezas procesadas</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-title">Piezas con Despunte</div>
+                                <div class="kpi-value" id="kpi-trim-count">0</div>
+                                <div class="kpi-sub">presentan recortes &gt; 100mm</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-title">Tasa de Despunte</div>
+                                <div class="kpi-value" id="kpi-trim-rate">0.0%</div>
+                                <div class="kpi-sub">sobre total piezas evaluadas</div>
+                            </div>
+                        </div>
+
+                        <!-- Tablas de Desglose por Rejilla -->
+                        <div class="desglose-grid">
+                            <!-- Producto -->
+                            <div class="desglose-card">
+                                <h3 style="margin-top:0; font-size:0.85rem; color:var(--color-accent-gold); margin-bottom:0.6rem;">Desglose por Producto</h3>
+                                <div class="table-wrap">
+                                    <table class="exec-table">
+                                        <thead>
+                                        <tr>
+                                            <th>Producto</th>
+                                            <th style="text-align:right;">Evaluadas</th>
+                                            <th style="text-align:right;">Con Despunte</th>
+                                            <th style="text-align:right;">Volumen (m³)</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="trim-product-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Escuadría -->
+                            <div class="desglose-card">
+                                <h3 style="margin-top:0; font-size:0.85rem; color:var(--color-accent-gold); margin-bottom:0.6rem;">Desglose por Escuadría</h3>
+                                <div class="table-wrap">
+                                    <table class="exec-table">
+                                        <thead>
+                                        <tr>
+                                            <th>Escuadría</th>
+                                            <th style="text-align:right;">Evaluadas</th>
+                                            <th style="text-align:right;">Con Despunte</th>
+                                            <th style="text-align:right;">Volumen (m³)</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="trim-escuadria-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Turno -->
+                            <div class="desglose-card">
+                                <h3 style="margin-top:0; font-size:0.85rem; color:var(--color-accent-gold); margin-bottom:0.6rem;">Desglose por Turno / Fecha</h3>
+                                <div class="table-wrap">
+                                    <table class="exec-table">
+                                        <thead>
+                                        <tr>
+                                            <th>Turno / Fecha</th>
+                                            <th style="text-align:right;">Evaluadas</th>
+                                            <th style="text-align:right;">Con Despunte</th>
+                                            <th style="text-align:right;">Volumen (m³)</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="trim-shift-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Rechazo -->
+                            <div class="desglose-card">
+                                <h3 style="margin-top:0; font-size:0.85rem; color:var(--color-accent-gold); margin-bottom:0.6rem;">Pérdida por Calidad (m³)</h3>
+                                <div class="table-wrap">
+                                    <table class="exec-table">
+                                        <thead>
+                                        <tr>
+                                            <th>Calidad</th>
+                                            <th style="text-align:right;">Volumen Perdido (m³)</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="trim-reject-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="btn-primary" onclick="goToDetails()" style="background:var(--color-accent-gold); color:black;">Ver detalle de piezas</button>
+                    <button class="btn-primary" onclick="window.print()">Imprimir reporte</button>
+                    <button class="btn-primary" onclick="downloadExcel()" style="background:#2D4059;">Exportar a Excel</button>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    let currentStart = null;
+    let currentEnd = null;
+
+    function fmt(value, decimals = 0) {
+        return Number(value || 0).toLocaleString('es-CL', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function buildTurnList() {
+        apiClient.fetch('/api/turns')
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('list-container');
+                container.innerHTML = '';
+                if (!Array.isArray(data) || data.length === 0) {
+                    container.textContent = 'Sin turnos disponibles.';
+                    return;
+                }
+                data.forEach(t => {
+                    const div = document.createElement('div');
+                    div.className = 'turn-item';
+                    const startLabel = t.start ? new Date(t.start).toLocaleString() : 'N/A';
+                    div.innerHTML = `<strong>${t.turn || 'Turno'}</strong><br><small>${startLabel}</small>`;
+                    div.onclick = () => loadTurnReport(t._id, div);
+                    container.appendChild(div);
+                });
+            })
+            .catch(() => {
+                document.getElementById('list-container').textContent = 'No fue posible cargar turnos.';
+            });
+    }
+
+    function setLoading() {
+        document.getElementById('welcome-msg').style.display = 'none';
+        document.getElementById('report-content').style.display = 'block';
+        document.getElementById('rep-title').textContent = 'Cargando reporte ejecutivo...';
+        document.getElementById('bins-body').innerHTML = '<tr><td colspan="5" style="text-align:center;">Calculando datos...</td></tr>';
+    }
+
+    function goToDetails() {
+        if (!currentStart || !currentEnd) {
+            alert('Primero debe calcular un periodo.');
+            return;
+        }
+        window.location.href = `/detalle.html?start=${currentStart}&end=${currentEnd}`;
+    }
+
+    async function downloadExcel() {
+        if (!currentStart || !currentEnd) {
+            alert('Primero debe calcular un periodo.');
+            return;
+        }
+        try {
+            const res = await apiClient.fetch(`/api/reports/export?start=${currentStart}&end=${currentEnd}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `reporte_produccion_${currentStart}_${currentEnd}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            alert('Error al descargar reporte excel: ' + err.message);
+        }
+    }
+
+    function parseDateSafe(value) {
+        const d = new Date(value);
+        return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function isSamePeriod(selectedStart, selectedEnd, shiftStart, shiftEnd) {
+        const a0 = parseDateSafe(selectedStart);
+        const a1 = parseDateSafe(selectedEnd);
+        const b0 = parseDateSafe(shiftStart);
+        const b1 = parseDateSafe(shiftEnd);
+        if (!a0 || !a1 || !b0 || !b1) return false;
+        const tolMs = 5 * 60 * 1000;
+        return Math.abs(a0.getTime() - b0.getTime()) <= tolMs && Math.abs(a1.getTime() - b1.getTime()) <= tolMs;
+    }
+
+    async function loadExecutivePeriod(start, end, titleText, dateText) {
+        currentStart = start;
+        currentEnd = end;
+        setLoading();
+
+        // Carga desacoplada del reporte de despunte para no retrasar el reporte general
+        loadTrimLossReport(start, end);
+
+        try {
+            const [summaryRes, binsRes, statsTodayRes] = await Promise.all([
+                apiClient.fetch(`/api/reports/summary?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`).then(r => r.json()),
+                apiClient.fetch(`/api/reports/bins?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`).then(r => r.json()),
+                apiClient.fetch('/api/stats/today').then(r => r.json()).catch(() => null),
+            ]);
+
+            if (summaryRes.error) throw new Error(summaryRes.error);
+            if (binsRes.error) throw new Error(binsRes.error);
+
+            renderExecutive(summaryRes, binsRes, titleText, dateText, statsTodayRes, start, end);
+        } catch (err) {
+            document.getElementById('bins-body').innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--color-accent-orange);">Error cargando reporte general: ${err.message || err}</td></tr>`;
+            document.getElementById('rep-title').textContent = 'Error en Reporte';
+        }
+    }
+
+    function renderExecutive(summary, binsData, titleText, dateText, statsToday, selectedStart, selectedEnd) {
+        const m = summary.metrics || {};
+        const shiftMatch = isSamePeriod(selectedStart, selectedEnd, statsToday && statsToday.shift_start, statsToday && statsToday.shift_end);
+        const summaryHasDynamic = Number(m.target_lpm_dynamic || 0) > 0;
+        const canUseTodayFallback = !summaryHasDynamic && shiftMatch && statsToday && !statsToday.error && Number(statsToday.target_lpm_dynamic || 0) > 0;
+        const mm = canUseTodayFallback
+            ? {
+                ...m,
+                target_lpm_dynamic: Number(statsToday.target_lpm_dynamic || 0),
+                target_lpm: Number(statsToday.target_lpm || 0),
+                target_lpm_base: Number(statsToday.target_lpm_base || 0),
+                ritmo_percent: Number(statsToday.ritmo_percent || 0),
+                ritmo_real_ppm: Number(statsToday.ritmo_real_ppm || 0),
+                fo_percent: Number(statsToday.fo_percent || 0),
+                uso_percent: Number(statsToday.usage_percent ?? statsToday.uso_percent ?? 0),
+                dead_time_minutes_total: Number(statsToday.dead_time_minutes_total || 0),
+                dead_time_minutes_fault: Number(statsToday.dead_time_minutes_fault || 0),
+                dead_time_minutes_manual: Number(statsToday.dead_time_minutes_manual || 0),
+                wood_shortage_minutes: Number(statsToday.wood_shortage_minutes || 0),
+                wood_shortage_events: Number(statsToday.wood_shortage_events || 0),
+                line_fill_percent: Number(statsToday.line_fill_percent || 0),
+                line_fill_lost_pieces: Number(statsToday.line_fill_lost_pieces || 0),
+            }
+            : m;
+        const bins = Array.isArray(binsData.bins) ? binsData.bins : [];
+        const totalPieces = Number(mm.total_pieces || 0);
+        const acceptedPieces = Number((mm.accepted_pieces ?? (totalPieces - Number(mm.reject_count || 0))) || 0);
+        const durationMin = Number(mm.duration_min || 0);
+        const deadMinutesRaw = Number((mm.dead_time_minutes_total ?? mm.tiempo_muerto_minutes) || 0);
+        const feedMinutesRaw = Number((mm.wood_shortage_minutes ?? mm.alimentacion_minutes) || 0);
+        const dynamicTargetLpm = Number(mm.target_lpm_dynamic || 0);
+        const periodTargetLpm = dynamicTargetLpm > 0 ? dynamicTargetLpm : Number(mm.target_lpm || 0);
+        const availableMinutesRaw = Math.max(0, durationMin - deadMinutesRaw - feedMinutesRaw);
+        const usoPercentRaw = Number((mm.uso_percent ?? mm.udo_percent ?? mm.usage_percent) || (durationMin > 0 ? (availableMinutesRaw / durationMin * 100.0) : 0));
+        const ritmoRealPpmRaw = Number(mm.ritmo_real_ppm || (availableMinutesRaw > 0 ? (acceptedPieces / availableMinutesRaw) : Number(mm.ppm || 0)));
+        const ritmoPercentRaw = Number(mm.ritmo_percent || ((periodTargetLpm > 0) ? (ritmoRealPpmRaw / periodTargetLpm * 100.0) : 0));
+        const foPercentRaw = Number(mm.fo_percent || (usoPercentRaw * ritmoPercentRaw / 100.0));
+        const lostPiecesRaw = Number(mm.line_fill_lost_pieces || (feedMinutesRaw > 0 && periodTargetLpm > 0 ? (feedMinutesRaw * periodTargetLpm) : 0));
+        const lineFillPercentRaw = Number(mm.line_fill_percent || ((totalPieces + lostPiecesRaw) > 0 ? (totalPieces / (totalPieces + lostPiecesRaw) * 100.0) : 0));
+        const deadFaultRaw = Number(mm.dead_time_minutes_fault || 0);
+        const deadManualRaw = Number(mm.dead_time_minutes_manual || 0);
+        const feedEventsRaw = Number(mm.wood_shortage_events || 0);
+
+        document.getElementById('rep-title').textContent = titleText;
+        document.getElementById('rep-dates').textContent = dateText;
+
+        document.getElementById('kpi-total').textContent = fmt(totalPieces, 0);
+        document.getElementById('kpi-total-sub').textContent = `${fmt(acceptedPieces, 0)} aceptadas`;
+
+        document.getElementById('kpi-ppm').textContent = fmt(mm.ppm, 1);
+        document.getElementById('kpi-ppm-sub').textContent = periodTargetLpm > 0
+            ? `Potencial dinamico periodo: ${fmt(periodTargetLpm, 0)} PPM`
+            : 'Potencial dinamico periodo: N/D';
+
+        document.getElementById('kpi-ritmo').textContent = `${fmt(ritmoPercentRaw, 1)}%`;
+        document.getElementById('kpi-ritmo-sub').textContent = `${fmt(ritmoRealPpmRaw, 1)} ppm real`;
+
+        document.getElementById('kpi-vol').textContent = fmt(mm.vol_production_m3, 2);
+        document.getElementById('kpi-vol-sub').textContent = 'Volumen neto de salida';
+
+        document.getElementById('kpi-yield').textContent = `${fmt(mm.yield_percent, 1)}%`;
+        document.getElementById('kpi-yield-sub').textContent = 'Rendimiento productivo';
+
+        document.getElementById('kpi-fo').textContent = `${fmt(foPercentRaw, 1)}%`;
+        document.getElementById('kpi-fo-sub').textContent = periodTargetLpm > 0
+            ? `Potencial dinamico periodo ${fmt(periodTargetLpm, 0)} PPM`
+            : 'Potencial dinamico periodo N/D';
+
+        document.getElementById('kpi-uso').textContent = `${fmt(usoPercentRaw, 1)}%`;
+        document.getElementById('kpi-uso-sub').textContent = 'Uso operativo del periodo';
+
+        document.getElementById('kpi-rejects').textContent = fmt(mm.reject_count, 0);
+        document.getElementById('kpi-rejects-sub').textContent = `${fmt(mm.reject_percent, 1)}% del total`;
+
+        document.getElementById('kpi-dur').textContent = fmt(durationMin, 0);
+        document.getElementById('kpi-dur-sub').textContent = 'minutos en periodo';
+
+        document.getElementById('kpi-fill').textContent = `${fmt(lineFillPercentRaw, 1)}%`;
+        document.getElementById('kpi-fill-sub').textContent = `${fmt(lostPiecesRaw, 0)} piezas perdidas`;
+
+        document.getElementById('kpi-dead').textContent = `${fmt(deadMinutesRaw, 1)} min`;
+        document.getElementById('kpi-dead-sub').textContent = `Falla ${fmt(deadFaultRaw, 1)} | Manual ${fmt(deadManualRaw, 1)}`;
+
+        document.getElementById('kpi-feed').textContent = `${fmt(feedMinutesRaw, 1)} min`;
+        document.getElementById('kpi-feed-sub').textContent = `${fmt(feedEventsRaw, 0)} brechas`; 
+
+        const stacker2Usage = (mm.stacker2_usage_percent ?? mm.staker2_usage_percent ?? 0);
+        const stacker2Pieces = (mm.stacker2_pieces ?? mm.staker2_pieces ?? 0);
+        document.getElementById('kpi-st2').textContent = `${fmt(stacker2Usage, 1)}%`;
+        document.getElementById('kpi-st2-sub').textContent = `${fmt(stacker2Pieces, 0)} piezas en B33`;
+
+        document.getElementById('kpi-bins').textContent = fmt(bins.length, 0);
+        document.getElementById('kpi-bins-sub').textContent = `${fmt(binsData.total_volume_m3, 2)} m3 acumulados`;
+
+        const tbody = document.getElementById('bins-body');
+        tbody.innerHTML = '';
+
+        if (bins.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Sin datos de buzones para este periodo.</td></tr>';
+            return;
+        }
+
+        bins.forEach(bin => {
+            const products = Array.isArray(bin.products_breakdown) ? bin.products_breakdown : [];
+            const chips = products.length
+                ? products.slice(0, 8).map(p => `<span class="products-chip">${p.name}: ${fmt(p.cant, 0)}</span>`).join('')
+                : '<span style="color:var(--color-text-muted)">Sin detalle</span>';
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${bin.bin_id}</td>
+                <td>${fmt(bin.pieces, 0)}</td>
+                <td>${fmt(bin.volume_m3, 3)}</td>
+                <td>${fmt(bin.percent, 1)}%</td>
+                <td>${chips}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    async function loadTrimLossReport(start, end) {
+        const loadingDiv = document.getElementById('trim-loss-loading');
+        const contentDiv = document.getElementById('trim-loss-content');
+        const alertDiv = document.getElementById('trim-loss-alert');
+
+        loadingDiv.style.display = 'block';
+        contentDiv.style.display = 'none';
+        alertDiv.style.display = 'none';
+        alertDiv.className = 'msg';
+        alertDiv.textContent = '';
+
+        try {
+            const response = await apiClient.fetch(`/api/reports/trim-loss?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
+            if (!response.ok) {
+                throw new Error(`Código HTTP ${response.status} (${response.statusText || 'Error de servicio'})`);
+            }
+            const data = await response.json();
+
+            if (data.status === 'degraded') {
+                alertDiv.style.display = 'block';
+                alertDiv.className = 'msg warn show';
+                alertDiv.innerHTML = '⚠️ <strong>Advertencia:</strong> La base de datos de telemetría (MongoDB) no está disponible en este momento. Las métricas de despunte se muestran en 0.';
+            }
+
+            renderTrimLoss(data);
+
+            loadingDiv.style.display = 'none';
+            contentDiv.style.display = 'block';
+        } catch (err) {
+            loadingDiv.style.display = 'none';
+            alertDiv.style.display = 'block';
+            alertDiv.className = 'msg bad show';
+            alertDiv.innerHTML = `❌ <strong>Error:</strong> No se pudo cargar el reporte de pérdida por despunte. Detalles: ${err.message || err}.`;
+        }
+    }
+
+    function renderTrimLoss(data) {
+        const evaluated = Number(data.pieces_evaluated || 0);
+        const withTrim = Number(data.pieces_with_trim || 0);
+        const volLost = Number(data.total_volume_lost_m3 || 0);
+
+        document.getElementById('kpi-trim-vol').textContent = fmt(volLost, 6);
+        document.getElementById('kpi-trim-eval').textContent = fmt(evaluated, 0);
+        document.getElementById('kpi-trim-count').textContent = fmt(withTrim, 0);
+
+        const rate = evaluated > 0 ? (withTrim / evaluated * 100.0) : 0.0;
+        document.getElementById('kpi-trim-rate').textContent = `${fmt(rate, 1)}%`;
+
+        // Renderizar Tablas
+        fillTrimTable('trim-product-body', data.breakdown_product, 'Producto');
+        fillTrimTable('trim-escuadria-body', data.breakdown_escuadria, 'Escuadría');
+        fillTrimTable('trim-shift-body', data.breakdown_shift, 'Turno / Fecha');
+
+        // Rechazos
+        const rejectBody = document.getElementById('trim-reject-body');
+        rejectBody.innerHTML = '';
+        const rejectVol = Number((data.breakdown_reject && data.breakdown_reject.rechazo) || 0);
+        const noRejectVol = Number((data.breakdown_reject && data.breakdown_reject.no_rechazo) || 0);
+
+        if (evaluated === 0) {
+            rejectBody.innerHTML = '<tr><td colspan="2" style="text-align:center;">Sin datos de rechazo.</td></tr>';
+        } else {
+            const tr1 = document.createElement('tr');
+            tr1.innerHTML = `
+                <td><span style="color:var(--color-accent-orange); font-weight:600;">Rechazo</span></td>
+                <td style="text-align:right; font-family:Consolas, monospace;">${fmt(rejectVol, 6)}</td>
+            `;
+            const tr2 = document.createElement('tr');
+            tr2.innerHTML = `
+                <td><span style="color:#7CFF95; font-weight:600;">No Rechazo</span></td>
+                <td style="text-align:right; font-family:Consolas, monospace;">${fmt(noRejectVol, 6)}</td>
+            `;
+            rejectBody.appendChild(tr1);
+            rejectBody.appendChild(tr2);
+        }
+    }
+
+    function fillTrimTable(tbodyId, breakdown, keyName) {
+        const tbody = document.getElementById(tbodyId);
+        tbody.innerHTML = '';
+
+        const keys = Object.keys(breakdown || {});
+        if (keys.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Sin datos por ${keyName.toLowerCase()}.</td></tr>`;
+            return;
+        }
+
+        keys.forEach(k => {
+            const item = breakdown[k];
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:600; color:var(--color-accent-gold);">${k}</td>
+                <td style="text-align:right; font-family:Consolas, monospace;">${fmt(item.pieces_evaluated, 0)}</td>
+                <td style="text-align:right; font-family:Consolas, monospace;">${fmt(item.pieces_with_trim, 0)}</td>
+                <td style="text-align:right; font-family:Consolas, monospace;">${fmt(item.volume_lost_m3, 6)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function initTabs() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetTab = btn.getAttribute('data-tab');
+
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+
+                btn.classList.add('active');
+                document.getElementById(`tab-${targetTab}`).classList.add('active');
+            });
+        });
+    }
+
+    async function calculateManual() {
+        const startStr = document.getElementById('manual-start').value;
+        const endStr = document.getElementById('manual-end').value;
+        if (!startStr || !endStr) {
+            alert('Seleccione inicio y fin.');
+            return;
+        }
+        const metaDiv = document.getElementById('rep-mes-metadata');
+        if (metaDiv) metaDiv.style.display = 'none';
+        try {
+            await loadExecutivePeriod(
+                startStr,
+                endStr,
+                'Informe Ejecutivo - Periodo Personalizado',
+                `Desde: ${new Date(startStr).toLocaleString()} | Hasta: ${new Date(endStr).toLocaleString()}`
+            );
+        } catch (err) {
+            alert(`Error cargando reporte: ${err.message || err}`);
+        }
+    }
+
+    async function loadTurnReport(id, element) {
+        document.querySelectorAll('.turn-item').forEach(i => i.classList.remove('active'));
+        if (element) element.classList.add('active');
+
+        setLoading();
+        try {
+            const turnSummary = await apiClient.fetch(`/api/turns/${id}/summary`).then(r => r.json());
+            if (turnSummary.error) throw new Error(turnSummary.error);
+
+            const metaDiv = document.getElementById('rep-mes-metadata');
+            if (id.startsWith('mes_') && turnSummary.turn_info) {
+                const info = turnSummary.turn_info;
+                document.getElementById('meta-jornada').textContent = info.jornada || 'N/D';
+                document.getElementById('meta-supervisor').textContent = info.supervisor || 'N/D';
+                document.getElementById('meta-operador').textContent = info.operator || 'N/D';
+                document.getElementById('meta-status').textContent = info.status || 'CLOSED';
+                document.getElementById('meta-obs-inicio').textContent = info.observaciones_inicio || 'Ninguna';
+                document.getElementById('meta-obs-cierre').textContent = info.observaciones_cierre || 'Ninguna';
+                if (metaDiv) metaDiv.style.display = 'block';
+            } else {
+                if (metaDiv) metaDiv.style.display = 'none';
+            }
+
+            const start = turnSummary.turn_info && turnSummary.turn_info.start ? turnSummary.turn_info.start : null;
+            const end = turnSummary.turn_info && turnSummary.turn_info.end && turnSummary.turn_info.end !== 'EN CURSO'
+                ? turnSummary.turn_info.end
+                : new Date().toISOString();
+
+            if (!start) throw new Error('Turno sin fecha de inicio valida.');
+
+            await loadExecutivePeriod(
+                start,
+                end,
+                `Informe Ejecutivo Turno: ${turnSummary.turn_info.name || 'N/A'}`,
+                `Desde: ${new Date(start).toLocaleString()} | Hasta: ${turnSummary.turn_info.end || 'EN CURSO'}`
+            );
+        } catch (err) {
+            alert(`Error cargando turno: ${err.message || err}`);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        flatpickr('input[type=datetime-local]', {
+            enableTime: true,
+            dateFormat: 'Y-m-d\\TH:i',
+            time_24hr: true,
+            locale: 'es',
+            allowInput: true,
+            disableMobile: true,
+        });
+        initTabs();
+        buildTurnList();
+    });
+</script>
+<script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>

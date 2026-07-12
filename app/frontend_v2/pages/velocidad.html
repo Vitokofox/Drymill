@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis de Velocidad - DryMill 2.0 V2</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <style>
+        .bucket-selector-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .bucket-btn {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .bucket-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+        .bucket-btn.active {
+            background-color: var(--accent-blue);
+            color: white;
+            border-color: var(--accent-blue);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+        .chart-container {
+            position: relative;
+            height: 350px;
+            width: 100%;
+            background-color: rgba(0, 0, 0, 0.15);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            border: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <div id="layout-wrapper">
+        <div id="main-content">
+            <div class="page-container">
+                <!-- Status Banner for errors -->
+                <div id="status-banner" class="alert-banner" style="display: none;">
+                    <span id="status-banner-text"></span>
+                    <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" onclick="this.parentElement.style.display='none'">X</button>
+                </div>
+
+                <!-- Active Turn Warning -->
+                <div id="no-active-turn-warning" class="alert-banner" style="background-color: var(--state-warning); display: none;">
+                    <span>⚠️ No hay un turno activo en el sistema. Los gráficos de velocidad mostrarán datos históricos del último turno o estarán vacíos.</span>
+                </div>
+
+                <!-- Program Filter Dropdown -->
+                <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                    <label for="program-filter" style="color: var(--text-secondary); font-weight: 600;">Filtro de Programa:</label>
+                    <select id="program-filter" class="form-control" style="max-width: 250px;">
+                        <option value="all" selected>Todos los programas</option>
+                        <!-- Options populated dynamically -->
+                    </select>
+                </div>
+
+                <!-- KPI Grid -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Potencial Línea</div>
+                        <div class="kpi-value" id="kpi-potencial">--- LPM</div>
+                        <div class="kpi-footer">Promedio exigible</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Velocidad Real</div>
+                        <div class="kpi-value" id="kpi-velocidad">--- LPM</div>
+                        <div class="kpi-footer">Promedio del turno</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Cumplimiento Velocidad</div>
+                        <div class="kpi-value" id="kpi-cumplimiento">--- %</div>
+                        <div class="kpi-footer">Eficiencia global</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Lugs Llenos</div>
+                        <div class="kpi-value" id="kpi-lugs">--- / ---</div>
+                        <div class="kpi-footer">BMW / BMR</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Cumplimiento Lugs</div>
+                        <div class="kpi-value" id="kpi-lugs-cumplimiento">--- %</div>
+                        <div class="kpi-footer">% Llenado</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Tiempo Detenido</div>
+                        <div class="kpi-value" id="kpi-detenido">--- min</div>
+                        <div class="kpi-footer">Tiempo inactivo</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Disponibilidad</div>
+                        <div class="kpi-value" id="kpi-disponibilidad">--- %</div>
+                        <div class="kpi-footer">Tiempo operativo</div>
+                    </div>
+                </div>
+
+                <!-- Main Speed Chart Card -->
+                <div class="card">
+                    <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                        <span>Gráfico de Rendimiento Temporal</span>
+                        <div class="bucket-selector-group">
+                            <button class="bucket-btn" data-minutes="1">1 Minuto</button>
+                            <button class="bucket-btn active" data-minutes="10">10 Minutos</button>
+                            <button class="bucket-btn" data-minutes="30">30 Minutos</button>
+                            <button class="bucket-btn" data-minutes="60">60 Minutos</button>
+                        </div>
+                    </div>
+                    <div id="chart-loading" class="loader-container">
+                        <div class="loader"></div>
+                        <span>Generando curvas de velocidad...</span>
+                    </div>
+                    <div id="chart-wrapper" style="display: none;">
+                        <div class="chart-container">
+                            <canvas id="speed-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lugs Chart Card (new) -->
+                <div class="card" style="margin-top: 16px;">
+                    <div class="card-title">Comportamiento de Lugs por Programa</div>
+                    <div class="chart-container">
+                        <canvas id="lugs-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Detailed Buckets Table -->
+                <div class="card">
+                    <div class="card-title">Detalle de Buckets de Tiempo</div>
+                    <div class="table-responsive">
+                        <table class="table-v2">
+                            <thead>
+                                <tr>
+                                    <th>Horario</th>
+                                    <th>Programa Activo</th>
+                                    <th style="text-align: right;">Vel. Real</th>
+                                    <th style="text-align: right;">Potencial Exigido</th>
+                                    <th style="text-align: right;">Cumplimiento Vel.</th>
+                                    <th style="text-align: right;">Lugs BMW/BMR</th>
+                                    <th style="text-align: right;">Cumplimiento Lugs</th>
+                                </tr>
+                            </thead>
+                            <tbody id="buckets-table-body">
+                                <!-- Dynamic bucket rows -->
+                            </tbody>
+                        </table>
+                        <div id="buckets-empty" style="display: none; text-align: center; color: var(--text-secondary); padding: 20px 0;">
+                            No hay datos de velocidad registrados en este período.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/vendor/chart.min.js"></script>
+    <script src="../js/api-client-v2.js?v=2"></script>
+    <script src="../assets/layout.js?v=2"></script>
+    <script src="../js/velocidad.js?v=2"></script>
+</body>
+</html>

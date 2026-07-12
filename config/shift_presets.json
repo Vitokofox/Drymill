@@ -1,0 +1,44 @@
+{
+  "Turno 1": {
+    "inicio": "08:00",
+    "termino": "17:30",
+    "colacion": "12:15",
+    "line_fill_green_percent": 95.0,
+    "line_fill_amber_percent": 80.0
+  },
+  "Turno 2": {
+    "inicio": "20:00",
+    "termino": "08:00",
+    "colacion": "01:00",
+    "line_fill_green_percent": 95.0,
+    "line_fill_amber_percent": 80.0
+  },
+  "Turno Especial": {
+    "inicio": "08:00",
+    "termino": "17:30",
+    "colacion": "12:15",
+    "line_fill_green_percent": 95.0,
+    "line_fill_amber_percent": 80.0
+  },
+  "turno 1": {
+    "inicio": "08:00",
+    "termino": "17:30",
+    "colacion": "12:15",
+    "line_fill_green_percent": 95.0,
+    "line_fill_amber_percent": 80.0
+  },
+  "Turno 1 Modificado": {
+    "inicio": "08:00",
+    "termino": "16:00",
+    "colacion": "12:15",
+    "line_fill_green_percent": 95.0,
+    "line_fill_amber_percent": 80.0
+  },
+  "Turno 1 dia": {
+    "inicio": "08:00",
+    "termino": "16:00",
+    "colacion": "12:15",
+    "line_fill_green_percent": 95.0,
+    "line_fill_amber_percent": 80.0
+  }
+}

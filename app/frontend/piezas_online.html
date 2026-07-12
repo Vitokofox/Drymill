@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DryMill 2.0 - Piezas Online</title>
+    <link rel="stylesheet" href="/index.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            min-height: 100vh;
+            margin: 0;
+            background:
+                radial-gradient(circle at 12% 16%, rgba(234, 118, 0, 0.26), transparent 30%),
+                radial-gradient(circle at 84% 12%, rgba(191, 184, 0, 0.18), transparent 26%),
+                linear-gradient(145deg, #3a342d 0%, #231f1b 38%, #161412 100%);
+            color: var(--color-text-bright);
+            display: flex;
+        }
+
+        .sidebar {
+            width: 220px;
+            background: rgba(23, 21, 19, 0.98);
+            border-right: 1px solid rgba(223, 209, 167, 0.2);
+            padding: 1.5rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-brand {
+            padding: 0 1.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(223, 209, 167, 0.2);
+            padding-bottom: 1rem;
+        }
+
+        .sidebar-brand-text {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--color-accent-gold);
+            font-weight: 700;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 0 1rem;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.9rem 1rem;
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--color-text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            transition: all 0.25s ease;
+            border: 1px solid transparent;
+        }
+
+        .sidebar-link:hover {
+            color: var(--color-text-bright);
+            background: rgba(191, 184, 0, 0.12);
+            border-color: rgba(191, 184, 0, 0.3);
+        }
+
+        .sidebar-link.active {
+            background: rgba(191, 184, 0, 0.18);
+            color: var(--color-accent-gold);
+            border-color: rgba(191, 184, 0, 0.4);
+        }
+
+        .sidebar-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            margin-left: 220px;
+            flex: 1;
+            padding: 1.5rem;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            color: var(--color-neutral-beige);
+            margin-bottom: 0.4rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .page-subtitle {
+            color: var(--color-text-muted);
+            font-size: 0.9rem;
+        }
+
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-card {
+            background: linear-gradient(140deg, rgba(124, 114, 103, 0.34), rgba(23, 21, 19, 0.96));
+            border: 1px solid rgba(223, 209, 167, 0.32);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .status-label {
+            color: var(--color-text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            margin-bottom: 0.3rem;
+        }
+
+        .status-value {
+            font-size: 1.4rem;
+            color: var(--color-accent-gold);
+            font-weight: 700;
+        }
+
+        .table-container {
+            background: linear-gradient(140deg, rgba(124, 114, 103, 0.34), rgba(23, 21, 19, 0.96));
+            border: 1px solid rgba(223, 209, 167, 0.32);
+            border-radius: 18px;
+            padding: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .table-title {
+            font-size: 1.1rem;
+            color: var(--color-accent-gold);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .pieces-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .pieces-table th,
+        .pieces-table td {
+            padding: 0.9rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(223, 209, 167, 0.12);
+        }
+
+        .pieces-table th {
+            color: var(--color-neutral-beige);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            background: rgba(105, 97, 88, 0.34);
+            font-weight: 700;
+        }
+
+        .pieces-table td {
+            color: var(--color-text-bright);
+            font-size: 0.9rem;
+        }
+
+        .piece-status-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .piece-status-tag.ok {
+            background: rgba(191, 184, 0, 0.18);
+            color: var(--color-neutral-beige);
+            border: 1px solid rgba(191, 184, 0, 0.28);
+        }
+
+        .piece-status-tag.reject {
+            background: rgba(234, 118, 0, 0.16);
+            color: #ffbf87;
+            border: 1px solid rgba(234, 118, 0, 0.3);
+        }
+
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: rgba(191, 184, 0, 0.18);
+            color: var(--color-accent-gold);
+            border: 1px solid rgba(191, 184, 0, 0.3);
+        }
+
+        .live-indicator::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--color-accent-gold);
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 180px;
+            }
+
+            .sidebar-brand {
+                padding: 0 1rem;
+                margin-bottom: 1.5rem;
+            }
+
+            .main-content {
+                margin-left: 180px;
+            }
+
+            .pieces-table th,
+            .pieces-table td {
+                padding: 0.6rem;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                border-bottom: 1px solid rgba(223, 209, 167, 0.2);
+                margin-bottom: 1rem;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+
+            .sidebar-nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+
+            .status-bar {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .pieces-table th:nth-child(3),
+            .pieces-table td:nth-child(3),
+            .pieces-table th:nth-child(4),
+            .pieces-table td:nth-child(4) {
+                display: none;
+            }
+        }
+
+        @keyframes rowEnter {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .pieces-table tbody tr:first-child {
+            animation: rowEnter 0.35s ease-out;
+        }
+    </style>
+  <script src="/vendor/left-nav.js"></script>
+  <script src="/api-client.js"></script>
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-text">DryMill 2.0</div>
+        </div>
+        <div class="sidebar-nav">
+            <a href="/index.html" class="sidebar-link">
+                <span class="sidebar-icon">🏠</span>
+                <span>Inicio</span>
+            </a>
+            <a href="/indicadores_en_linea.html" class="sidebar-link">
+                <span class="sidebar-icon">📊</span>
+                <span>Indicadores</span>
+            </a>
+            <a href="/brechas_alimentacion.html" class="sidebar-link">
+                <span class="sidebar-icon">⏱️</span>
+                <span>Brechas</span>
+            </a>
+            <a href="/piezas_online.html" class="sidebar-link active">
+                <span class="sidebar-icon">🔴</span>
+                <span>Piezas Online</span>
+            </a>
+            <a href="/configuracion.html" class="sidebar-link">
+                <span class="sidebar-icon">⚙️</span>
+                <span>Config</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <section class="page-header">
+            <h1 class="page-title">Piezas Online</h1>
+            <p class="page-subtitle">Últimas piezas registradas en tiempo real, estado y clasificación.</p>
+        </section>
+
+        <section class="status-bar">
+            <div class="status-card">
+                <div class="status-label">Piezas Turno</div>
+                <div class="status-value" id="totalPieces">0</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">Aceptadas</div>
+                <div class="status-value" id="acceptedPieces">0</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">Rechazadas</div>
+                <div class="status-value" id="rejectedPieces">0</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">% Rechazo</div>
+                <div class="status-value" id="rejectPercent">0.0%</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">Última Actualización</div>
+                <div class="status-value" id="lastUpdateTime">--:--</div>
+            </div>
+        </section>
+
+        <section class="table-container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2 class="table-title">Últimas 20 Piezas Registradas</h2>
+                <span class="live-indicator">EN VIVO</span>
+            </div>
+            <table class="pieces-table">
+                <thead>
+                    <tr>
+                        <th>Hora</th>
+                        <th>Buzón</th>
+                        <th>Producto</th>
+                        <th>Largo [mm]</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="piecesTableBody"></tbody>
+            </table>
+        </section>
+    </div>
+
+    <script>
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProtocol}//${window.location.host}/ws/live`;
+
+        const state = {
+            totalPieces: 0,
+            acceptedPieces: 0,
+            rejectedPieces: 0,
+            lastUpdate: null,
+        };
+
+        function safeFloat(value) {
+            if (value == null) return 0;
+            const parsed = parseFloat(value);
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+
+        function parseMaybeDate(value) {
+            if (!value) return null;
+            const parsed = new Date(value);
+            return Number.isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        function formatNumber(value, decimals = 0) {
+            return Number(value || 0).toLocaleString('es-CL', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals,
+            });
+        }
+
+        function formatTime(dateValue) {
+            const date = parseMaybeDate(dateValue) || dateValue;
+            if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '--:--';
+            return date.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        function renderStatusBar() {
+            const rejectPercent = state.totalPieces > 0 
+                ? (state.rejectedPieces / state.totalPieces * 100) 
+                : 0;
+
+            document.getElementById('totalPieces').textContent = formatNumber(state.totalPieces, 0);
+            document.getElementById('acceptedPieces').textContent = formatNumber(state.acceptedPieces, 0);
+            document.getElementById('rejectedPieces').textContent = formatNumber(state.rejectedPieces, 0);
+            document.getElementById('rejectPercent').textContent = `${formatNumber(rejectPercent, 1)}%`;
+            document.getElementById('lastUpdateTime').textContent = state.lastUpdate 
+                ? state.lastUpdate.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })
+                : '--:--';
+        }
+
+        function pushPieceRow(piece) {
+            const tableBody = document.getElementById('piecesTableBody');
+            const row = tableBody.insertRow(0);
+            const eventDate = parseMaybeDate(piece.created_at) || new Date();
+            const productName = piece.display_name || piece.producto || piece.name || 'Sin clasificar';
+            let length = piece.display_length ?? piece.measured_length ?? piece.length ?? '---';
+            if (typeof length === 'object' && length !== null) {
+                length = length.value ?? length.nominal ?? Object.values(length)[0] ?? '---';
+            }
+            const bin = piece.bin_id ?? '---';
+            const rejected = piece.reject === true;
+
+            row.innerHTML = `
+                <td>${eventDate.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
+                <td><strong>${bin}</strong></td>
+                <td>${productName}</td>
+                <td>${length}</td>
+                <td><span class="piece-status-tag ${rejected ? 'reject' : 'ok'}">${rejected ? 'Rechazo' : 'OK'}</span></td>
+            `;
+            
+            row.style.animation = 'rowEnter 0.35s ease-out';
+
+            while (tableBody.rows.length > 20) {
+                tableBody.deleteRow(20);
+            }
+        }
+
+        function updateFromPiece(piece) {
+            state.totalPieces += 1;
+            if (piece.reject === true) {
+                state.rejectedPieces += 1;
+            } else {
+                state.acceptedPieces += 1;
+            }
+            state.lastUpdate = new Date();
+            pushPieceRow(piece);
+            renderStatusBar();
+        }
+
+        async function loadInitialStats() {
+            const response = await apiClient.fetch('/api/stats/today');
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+
+            state.totalPieces = safeFloat(data.total);
+            state.rejectedPieces = safeFloat(data.rejects);
+            state.acceptedPieces = safeFloat(data.accepted_total ?? (data.total - data.rejects));
+            state.lastUpdate = parseMaybeDate(data.timestamp) || new Date();
+            renderStatusBar();
+        }
+
+        async function loadHistory() {
+            const response = await apiClient.fetch('/api/history?days=1');
+            const data = await response.json();
+            if (!Array.isArray(data)) return;
+            const rows = data.slice(0, 20).reverse();
+            rows.forEach(piece => pushPieceRow(piece));
+        }
+
+        function connectWS() {
+            const socket = new WebSocket(wsUrl);
+
+            socket.onopen = () => {
+                console.log('Conectado a WebSocket');
+            };
+
+            socket.onmessage = event => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    if (payload.type === 'piece_update' && payload.data) {
+                        updateFromPiece(payload.data);
+                    }
+                } catch (error) {
+                    console.error('WS error', error);
+                }
+            };
+
+            socket.onclose = () => {
+                console.log('WebSocket desconectado, reintentando...');
+                window.setTimeout(connectWS, 3000);
+            };
+        }
+
+        async function bootstrap() {
+            connectWS();
+            try {
+                await Promise.all([
+                    loadInitialStats(),
+                    loadHistory(),
+                ]);
+            } catch (error) {
+                console.error('Error al cargar datos:', error);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', bootstrap);
+        window.setInterval(loadInitialStats, 60000);
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+

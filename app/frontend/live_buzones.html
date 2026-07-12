@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>DryMill 2.0 - Buzones en Linea</title>
+    <link rel="stylesheet" href="/index.css">
+    <script src="/vendor/chart.min.js"></script>
+    <script src="/api-client.js"></script>
+    <script src="/ui-state.js"></script>
+    <script src="/websocket-client.js"></script>
+    <style>
+        body {
+            background:
+                radial-gradient(circle at 12% 14%, rgba(234, 118, 0, 0.16), transparent 30%),
+                radial-gradient(circle at 85% 10%, rgba(191, 184, 0, 0.14), transparent 28%),
+                linear-gradient(150deg, #302b26 0%, #1f1c18 45%, #171513 100%);
+            color: var(--color-text-bright, #f5f5f7);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        .header {
+            background: linear-gradient(180deg, rgba(37, 33, 29, 0.95) 0%, rgba(18, 17, 15, 0.98) 100%);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(223, 209, 167, 0.25);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+        }
+
+        .header h1 {
+            margin: 0;
+            color: var(--color-neutral-beige, #DFD1A7);
+            font-size: 1.5rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .header-nav a {
+            color: var(--color-text-muted, #A1A1AA);
+            text-decoration: none;
+            margin-left: 8px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            padding: 0.4rem 0.7rem;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: all 0.25s ease;
+        }
+
+        .header-nav a:hover {
+            color: var(--color-accent-gold, #BFB800);
+            border-color: rgba(191, 184, 0, 0.3);
+            background: rgba(191, 184, 0, 0.08);
+        }
+
+        .container {
+            padding: 2rem;
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        .kpi-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .kpi-box {
+            background: linear-gradient(145deg, rgba(105, 97, 88, 0.24), rgba(20, 18, 16, 0.9));
+            border: 1px solid rgba(223, 209, 167, 0.2);
+            padding: 1rem 1.5rem;
+            border-radius: 14px;
+            text-align: center;
+            min-width: 150px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+        }
+
+        .kpi-value {
+            font-size: 1.8rem;
+            color: var(--color-accent-gold, #BFB800);
+            font-weight: bold;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .kpi-label {
+            font-size: 0.75rem;
+            color: var(--color-text-muted, #A1A1AA);
+            text-transform: uppercase;
+            margin-top: 5px;
+            letter-spacing: 0.7px;
+        }
+
+        .chart-panel {
+            background: linear-gradient(145deg, rgba(105, 97, 88, 0.16), rgba(22, 20, 18, 0.94));
+            border: 1px solid rgba(223, 209, 167, 0.18);
+            border-radius: 14px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+        }
+
+        #chart-viewport {
+            width: 100%;
+            height: 350px;
+        }
+
+        .detail-panel {
+            background: linear-gradient(145deg, rgba(105, 97, 88, 0.16), rgba(22, 20, 18, 0.94));
+            border: 1px solid rgba(223, 209, 167, 0.18);
+            border-radius: 14px;
+            padding: 2rem;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+        }
+
+        .form-control {
+            background: linear-gradient(135deg, rgba(18, 18, 18, 0.85), rgba(33, 30, 26, 0.95));
+            border: 1px solid rgba(223, 209, 167, 0.22);
+            color: var(--color-text-bright, #f5f5f7);
+            padding: 8px 12px;
+            border-radius: 8px;
+            width: 300px;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--color-accent-gold, #BFB800);
+        }
+
+        .color-mode-select {
+            width: auto;
+            min-width: 220px;
+            height: 32px;
+            padding: 5px 10px;
+            background: #ffffff;
+            color: #111111;
+            border: 1px solid var(--color-accent-gold, #BFB800);
+            font-weight: 600;
+            line-height: 1.1;
+        }
+
+        .color-mode-select:focus {
+            border-color: var(--color-accent-orange, #EA7600);
+            box-shadow: 0 0 0 2px rgba(234, 118, 0, 0.2);
+        }
+
+        .color-mode-select option {
+            background: #ffffff;
+            color: #111111;
+        }
+
+        .progress {
+            background-color: rgba(0, 0, 0, 0.45);
+            border-radius: 4px;
+            height: 24px;
+            margin: 15px 0;
+            overflow: hidden;
+            width: 100%;
+            border: 1px solid rgba(223, 209, 167, 0.14);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-accent-gold, #BFB800), var(--color-accent-orange, #EA7600));
+            text-align: center;
+            line-height: 24px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: width 0.6s ease;
+        }
+
+        .status-row {
+            display: flex;
+            gap: 2rem;
+            margin: 1rem 0;
+            font-size: 0.95rem;
+        }
+
+        .status-row strong {
+            color: var(--color-text-muted, #A1A1AA);
+            margin-right: 5px;
+        }
+
+        .sort-title {
+            margin: 1.5rem 0 1rem 0;
+            font-size: 1.25rem;
+            color: var(--color-text-bright, #f5f5f7);
+            border-bottom: 1px solid rgba(223, 209, 167, 0.16);
+            padding-bottom: 10px;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(0, 0, 0, 0.22);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(223, 209, 167, 0.16);
+        }
+
+        .table th,
+        .table td {
+            padding: 10px 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(223, 209, 167, 0.08);
+        }
+
+        .table th {
+            background-color: rgba(223, 209, 167, 0.06);
+            color: var(--color-accent-gold, #BFB800);
+            font-weight: normal;
+        }
+
+        .table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .bin-chip {
+            margin: 2px 4px 0 0;
+            padding: 2px 7px;
+            border: 1px solid var(--chip-border, rgba(191, 184, 0, 0.45));
+            border-radius: 999px;
+            background: var(--chip-bg, rgba(191, 184, 0, 0.1));
+            color: var(--chip-text, #DFD1A7);
+            cursor: pointer;
+            font-size: 0.72rem;
+            transition: all 0.2s ease;
+        }
+
+        .bin-chip:hover {
+            background: rgba(191, 184, 0, 0.2);
+            border-color: rgba(191, 184, 0, 0.75);
+        }
+
+        .bin-chip.active {
+            background: var(--chip-bg, rgba(191, 184, 0, 0.1));
+            color: var(--chip-text, #DFD1A7);
+            border-color: var(--chip-border, rgba(191, 184, 0, 0.8));
+            font-weight: 700;
+            box-shadow: 0 0 0 2px rgba(191, 184, 0, 0.35), 0 0 12px rgba(191, 184, 0, 0.25);
+            transform: translateY(-1px);
+        }
+
+        @keyframes blinkOrange {
+            0% {
+                box-shadow: 0 0 5px rgba(240, 173, 78, 0.3);
+                border-color: #f0ad4e;
+            }
+
+            50% {
+                box-shadow: 0 0 20px rgba(240, 173, 78, 0.9);
+                border-color: #f0ad4e;
+            }
+
+            100% {
+                box-shadow: 0 0 5px rgba(240, 173, 78, 0.3);
+                border-color: #f0ad4e;
+            }
+        }
+
+        .blinking-orange {
+            animation: blinkOrange 1s infinite;
+            color: #f0ad4e !important;
+        }
+
+        @media (max-width: 1100px) {
+            .container { padding: 1rem; }
+            .status-row { flex-wrap: wrap; gap: 0.7rem 1.2rem; }
+            .form-control { width: 100%; max-width: 320px; }
+        }
+
+        @media (max-width: 800px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.8rem;
+            }
+            .header-nav {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.45rem;
+            }
+            .header-nav a { margin-left: 0; }
+            .kpi-box { min-width: calc(50% - 0.5rem); }
+        }
+
+        @media (max-width: 600px) {
+            .kpi-box { min-width: 100%; }
+        }
+    </style>
+  <script src="/vendor/left-nav.js"></script>
+</head>
+
+<body>
+    <!-- MODAL DE COLORES -->
+    <div id="colorConfigModal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; align-items:center; justify-content:center;">
+        <div
+            style="background:var(--color-bg-dark, #1a1a1a); padding:2rem; border:1px solid #BFB800; border-radius:8px; min-width:350px;">
+            <h3 id="colorConfigTitle" style="margin-top:0; color:#BFB800;">Configurar Colores</h3>
+            <div id="colorList" style="max-height: 300px; overflow-y: auto; margin-bottom: 1rem;">
+                <!-- Filas dinamicas -->
+            </div>
+            <button id="btnAddColorRule" onclick="addColorRow('', '#ffffff')"
+                style="padding:5px 10px; background:#444; color:white; border:none; border-radius:4px; cursor:pointer;">+
+                Añadir Regla</button>
+            <div style="margin-top:20px; text-align:right;">
+                <button onclick="closeColorConfig()"
+                    style="padding:8px 15px; margin-right:10px; background:#333; color:white; border:none; border-radius:4px; cursor:pointer;">Cancelar</button>
+                <button onclick="saveColorConfig()"
+                    style="padding:8px 15px; background:#EA7600; color:white; border:none; border-radius:4px; cursor:pointer;">Guardar
+                    y Aplicar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="header">
+        <div>
+            <h1>DryMill <span>| Buzones en Línea</span></h1>
+            <div id="shift-banner"
+                style="margin-top: 5px; display: inline-block; padding: 4px 12px; background: rgba(191, 184, 0, 0.1); border: 1px solid var(--color-accent-gold); border-radius: 4px; color: var(--color-accent-gold); font-size: 0.8rem; font-weight: bold;">
+                Cargando información del turno...
+            </div>
+            <div id="runtime-banner"
+                style="margin-top: 6px; display: inline-block; padding: 4px 12px; background: rgba(95, 92, 86, 0.15); border: 1px solid rgba(161, 161, 170, 0.4); border-radius: 4px; color: #A1A1AA; font-size: 0.78rem; font-weight: bold; margin-left: 8px;">
+                Cargando estado operativo...
+            </div>
+        </div>
+        <div class="header-nav" style="display: flex; align-items: center; gap: 1rem;">
+            <select id="colorMode" class="form-control color-mode-select"
+                onchange="forceVisualUpdate()">
+                <option value="combined" selected>Color: Combinado (Prioridad Grado)</option>
+                <option value="length">Color: Por Largo</option>
+                <option value="grade">Color: Por Grado</option>
+            </select>
+            <button onclick="openColorConfig()"
+                style="background:transparent; border:1px solid #BFB800; color:#BFB800; padding:4px 8px; border-radius:4px; cursor:pointer; height: 32px;">Configurar</button>
+            <a href="/">Inicio</a>
+            <a href="#" onclick="fetchLiveBins()">Refrescar</a>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <div class="kpi-container">
+            <div class="kpi-box">
+                <div class="kpi-value" id="kpi-vol">0.00</div>
+                <div class="kpi-label">Volumen Total en Línea (m3)</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-value" id="kpi-pieces">0</div>
+                <div class="kpi-label">Piezas Período</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-value" id="kpi-full">0</div>
+                <div class="kpi-label">Buzones Llenos (100%)</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-value" id="kpi-empty">31</div>
+                <div class="kpi-label">Buzones Vacíos</div>
+            </div>
+            <div class="kpi-box" style="border-color: rgba(217, 83, 79, 0.4);">
+                <div class="kpi-value" id="kpi-disabled" style="color: #d9534f;">0</div>
+                <div class="kpi-label">Deshabilitados</div>
+            </div>
+            <!-- Modulo Especial Staker 2 (Buzon 33) en el Header -->
+            <div class="kpi-box" id="kpi_staker2_box"
+                style="border-color: #5cb85c; background: rgba(92, 184, 92, 0.1); min-width: 170px; transition: all 0.3s ease; display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="font-size: 0.7rem; color: #5cb85c; text-align: right; margin-bottom: -5px; font-weight: bold;"
+                    id="lbl_staker2_title">OPERANDO</div>
+                <div class="kpi-value" id="lbl_staker2_pieces" style="color: white; font-size: 1.6rem; margin: 4px 0;">0
+                </div>
+                <div class="kpi-label">Buzón 33 (Staker 2) <span id="lbl_staker2_pct"
+                        style="color: #BFB800; font-weight: bold;">0.0%</span></div>
+            </div>
+            <div class="kpi-box" id="kpi_stacker1_eff_box"
+                style="border-color: rgba(0, 173, 181, 0.45); background: rgba(0, 173, 181, 0.08); min-width: 180px;">
+                <div class="kpi-value" id="lbl_stacker1_eff" style="color: #7BE3E8; font-size: 1.5rem;">0.0%</div>
+                <div class="kpi-label">Stacker 1: Efectividad Layers</div>
+            </div>
+            <div class="kpi-box" id="kpi_stacker1_closed_box"
+                style="border-color: rgba(123, 227, 232, 0.35); background: rgba(123, 227, 232, 0.06); min-width: 220px;">
+                <div class="kpi-value" id="lbl_stacker1_closed" style="color: #BEEFF2; font-size: 1.45rem;">0</div>
+                <div class="kpi-label" id="lbl_stacker1_closed_sub">Stacker 1: Cierres (0 completos | 0 parciales)</div>
+            </div>
+        </div>
+
+        <div class="chart-panel" style="margin-bottom: 0.9rem;">
+                <h4 style="margin-top: 0; color: #A1A1AA;">Distribución de Llenado (%)</h4>
+                <div id="chart-viewport">
+                    <canvas id="binsChart"></canvas>
+                </div>
+            </div>
+
+        <div class="chart-panel" style="margin-bottom: 2rem; overflow-y: auto; max-height: 400px;">
+            <h4 style="margin-top: 0; color: #A1A1AA;">Productos en Buzones</h4>
+            <table class="table" style="font-size: 0.85rem;">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th style="text-align:right">% Uso / Vol</th>
+                    </tr>
+                </thead>
+                <tbody id="tbl_sort_usage">
+                    <!-- Llenado dinámico -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="detail-panel">
+            <select id="select_bin_status" class="form-control" onchange="handleSelectChange()">
+                <option value="-1">Seleccionar Buzón</option>
+                <!-- Options populated dynamically -->
+            </select>
+
+            <div style="margin-top: 1rem;">
+                <h4 style="margin: 0">ID: <span id="lbl_bin_id" style="color:var(--color-accent-gold, #BFB800);"></span>
+                </h4>
+
+                <div class="progress">
+                    <div id="pb_fill" class="progress-bar" role="progressbar" style="width: 0%; min-width: 2em;">
+                        0%
+                    </div>
+                </div>
+
+                <div class="status-row">
+                    <div><strong>Tipo:</strong> <span id="lbl_type">---</span></div>
+                    <div><strong>Habilitado:</strong> <span id="lbl_enabled" style="color:#d9534f">X</span></div>
+                    <div><strong>Estado:</strong> <span id="lbl_status">---</span></div>
+                    <div><strong>Volumen:</strong> <span id="lbl_volume"
+                            style="color:var(--color-accent-gold, #BFB800); font-weight: bold;">0.00 m3</span></div>
+                    <div><strong>Piezas:</strong> <span id="lbl_pieces" style="color:white; font-weight: bold;">0</span>
+                    </div>
+                    <div><strong>Por Llenar:</strong> <span id="lbl_missing"
+                            style="color:#A1A1AA; font-weight: bold;">---</span></div>
+                </div>
+
+                <div class="sort-title">
+                    Sort: <span id="lbl_sort" style="color:#A1A1AA">no asignado</span>
+                </div>
+
+                <table class="table" id="bins_status_products">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbl_products">
+                        <tr>
+                            <td colspan="2" style="text-align:center; color:#555;">Seleccione un buzón para ver los
+                                detalles de los productos</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="chart-panel" style="margin-top: 1.5rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:0.7rem;">
+                <div style="display:flex; align-items:center; gap:0.7rem; flex-wrap:wrap;">
+                    <h4 style="margin: 0; color: #A1A1AA;">Histórico de Paquetes Evacuados</h4>
+                    <select id="pkg_history_mode" class="form-control" style="width:auto; min-width:200px; height:30px; padding:3px 8px; font-size:0.82rem;" onchange="fetchPackagesHistory()">
+                        <option value="auto">Auto (turno -> histórico)</option>
+                        <option value="shift">Solo turno actual</option>
+                        <option value="historical">Histórico global</option>
+                    </select>
+                </div>
+                <div style="font-size:0.82rem; color:#A1A1AA;">
+                    <span>Paquetes: <strong id="pkg_history_count" style="color:#DFD1A7;">0</strong></span>
+                    <span style="margin-left:12px;">Piezas: <strong id="pkg_history_pieces" style="color:#DFD1A7;">0</strong></span>
+                    <span style="margin-left:12px;">Fuente: <strong id="pkg_history_scope" style="color:#DFD1A7;">turno</strong></span>
+                    <span style="margin-left:12px;">Actualizado: <strong id="pkg_history_updated" style="color:#DFD1A7;">--:--:--</strong></span>
+                </div>
+            </div>
+            <div style="overflow-x:auto; max-height: 320px; overflow-y: auto;">
+                <table class="table" style="font-size: 0.83rem; min-width: 980px;">
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Buzon/Zona</th>
+                            <th>Paquete</th>
+                            <th>Serial</th>
+                            <th style="text-align:right;">Piezas</th>
+                            <th>Origen</th>
+                            <th>Grado/Tipo</th>
+                            <th>Detalle Productos</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbl_packages_history">
+                        <tr><td colspan="8" style="text-align:center; color:#777;">Cargando historico...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+        let binsDataDict = {};
+        let lastStaker2Pieces = -1;
+        let staker2IdleSince = Date.now();
+        let liveWs = null;
+        let wsReconnectTimer = null;
+        let wsPingTimer = null;
+        let wsConnected = false;
+        let pieceRefreshInFlight = false;
+        let pieceRefreshPending = false;
+        let lastPieceRefreshMs = 0;
+        let historyRefreshInFlight = false;
+        let historyRefreshPending = false;
+        let lastHistoryRefreshMs = 0;
+
+        const TOTAL_BINS = 33; // Todos los buzones visibles en el gráfico
+        const EFFECTIVE_BINS_COUNT = 30; // Total productivo KPI (1-30)
+
+        const colorRules = [
+            // Simulación base de reglas de color para los gráficos
+            { thresh: 100, color: '#d9534f' }, // Rojo pieno
+            { thresh: 80, color: '#f0ad4e' }, // Naranja
+            { thresh: 50, color: '#fbc02d' }, // Amarillo corporativo
+            { thresh: 0.1, color: '#5cb85c' }, // Verde
+            { thresh: 0, color: '#777777' }    // Gris
+        ];
+
+        function getColorForFill(pct) {
+            for (let rule of colorRules) {
+                if (pct >= rule.thresh) return rule.color;
+            }
+            return '#777777';
+        }
+
+        function getVisualFillPercentage(info, binId) {
+            const reportedFill = clamp(parseFloat(info?.fill_percentage || 0), 0, 100);
+            if (reportedFill > 0) return reportedFill;
+
+            // En Tisa, 31/32 suelen venir con fill_percentage=0 aunque tengan piezas.
+            if ((binId === 31 || binId === 32) && info) {
+                const pieces = parseInt(info.pieces || 0, 10);
+                const status = String(info.status || '').toLowerCase();
+
+                if (status === 'full') return 100;
+                if (pieces <= 0) return 0;
+
+                // Escala visual conservadora para evitar que se vean vacíos cuando sí tienen carga.
+                return clamp(Math.max(8, Math.min(95, pieces * 2)), 0, 100);
+            }
+
+            return reportedFill;
+        }
+
+        function clamp(value, min, max) {
+            return Math.max(min, Math.min(max, value));
+        }
+
+        function isBinFull(info, binId) {
+            const fill = getVisualFillPercentage(info, binId);
+            return Number(fill) === 100;
+        }
+
+        function getCircledBinLabel(binNumber) {
+            if (!Number.isInteger(binNumber)) return '';
+            if (binNumber >= 1 && binNumber <= 20) {
+                 return String.fromCharCode(9311 + binNumber); // ①..⑳
+            }
+            if (binNumber >= 21 && binNumber <= 35) {
+                 return String.fromCharCode(12860 + binNumber); // ㉑..㉟
+            }
+            return String(binNumber);
+        }
+
+        function hexToRgb(hex) {
+            const clean = (hex || '').replace('#', '');
+            if (clean.length !== 6) return { r: 119, g: 119, b: 119 };
+            return {
+                r: parseInt(clean.slice(0, 2), 16),
+                g: parseInt(clean.slice(2, 4), 16),
+                b: parseInt(clean.slice(4, 6), 16)
+            };
+        }
+
+        function rgbToHex(r, g, b) {
+            const toHex = n => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
+            return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+        }
+
+        function blendHex(c1, c2, t) {
+            const a = hexToRgb(c1);
+            const b = hexToRgb(c2);
+            const tt = clamp(t, 0, 1);
+            return rgbToHex(
+                a.r + (b.r - a.r) * tt,
+                a.g + (b.g - a.g) * tt,
+                a.b + (b.b - a.b) * tt
+            );
+        }
+
+        function hexToRgba(hex, alpha) {
+            const c = hexToRgb(hex);
+            return `rgba(${c.r}, ${c.g}, ${c.b}, ${alpha})`;
+        }
+
+        function getBinChipVisual(info, binId) {
+            const fill = getVisualFillPercentage(info, binId);
+            const status = (info?.status || '').toLowerCase();
+
+            // Reglas pedidas: lleno en verde corporativo, progreso con gradiente gris->naranjo->verde.
+            let baseColor = '#777777';
+            if (fill === 100) {
+                baseColor = '#5cb85c';
+            } else if (fill <= 0) {
+                baseColor = '#777777';
+            } else if (fill <= 50) {
+                baseColor = blendHex('#777777', '#EA7600', fill / 50);
+            } else {
+                baseColor = blendHex('#EA7600', '#5cb85c', (fill - 50) / 50);
+            }
+
+            return {
+                fill,
+                bg: hexToRgba(baseColor, 0.24),
+                border: hexToRgba(baseColor, 0.85),
+                text: '#F5F5F7'
+            };
+        }
+
+        // --- SISTEMA DE COLORES POR LARGO ---
+        let lengthColors = JSON.parse(localStorage.getItem('drymill_lengths_colors')) || {
+            "3980": "#1ABC9C",
+            "3660": "#3498DB",
+            "3050": "#9B59B6",
+            "2440": "#E67E22",
+            "4880": "#E74C3C"
+        };
+
+        let gradeColors = JSON.parse(localStorage.getItem('drymill_grade_colors')) || {
+            "COL": "#1ABC9C",
+            "G1": "#3498DB",
+            "G2": "#9B59B6",
+            "G3": "#E67E22",
+            "RECHAZO": "#E74C3C",
+            "OTRO": "#8EA4AD"
+        };
+
+        function getActiveColorMode() {
+            const el = document.getElementById('colorMode');
+            return el ? el.value : 'combined';
+        }
+
+        function getCombinedColorMap() {
+            const combined = {};
+            Object.keys(gradeColors).forEach(key => {
+                combined[String(key).toUpperCase()] = gradeColors[key];
+            });
+            Object.keys(lengthColors).forEach(key => {
+                const clean = String(key).replace(/[^0-9]/g, '');
+                if (clean) combined[clean] = lengthColors[key];
+            });
+            return combined;
+        }
+
+        function getCombinedColorEntries() {
+            const all = getCombinedColorMap();
+            const keys = Object.keys(all);
+            const gradeKeys = keys
+                .filter(k => !/^\d+$/.test(k))
+                .sort((a, b) => a.localeCompare(b));
+            const lengthKeys = keys
+                .filter(k => /^\d+$/.test(k))
+                .sort((a, b) => Number(a) - Number(b));
+            return gradeKeys.concat(lengthKeys).map(k => ({ key: k, color: all[k] }));
+        }
+
+        function getActiveColorMap(mode) {
+            return mode === 'grade' ? gradeColors : lengthColors;
+        }
+
+        function setActiveColorMap(mode, newMap) {
+            if (mode === 'grade') {
+                gradeColors = newMap;
+                localStorage.setItem('drymill_grade_colors', JSON.stringify(gradeColors));
+            } else {
+                lengthColors = newMap;
+                localStorage.setItem('drymill_lengths_colors', JSON.stringify(lengthColors));
+            }
+        }
+
+        function getDominantLength(info) {
+            if (!info || !info.products_breakdown || info.products_breakdown.length === 0) return null;
+            let dominant = null, maxCant = 0;
+            info.products_breakdown.forEach(p => {
+                if (p.cant > maxCant) { maxCant = p.cant; dominant = p.name; }
+            });
+            if (!dominant) return null;
+
+            // Buscar por coincidencia explícita "XXXX mm"
+            let m = dominant.match(/(\d{3,4})\s*(?:mm|MM)/i);
+            if (m) return m[1]; // como string
+
+            // Buscar el último número lógico entre 1000 y 7000
+            let nums = dominant.match(/\d{3,4}/g);
+            if (nums) {
+                for (let i = nums.length - 1; i >= 0; i--) {
+                    let v = parseInt(nums[i]);
+                    if (v >= 1000 && v <= 7000) return v.toString();
+                }
+            }
+            return null;
+        }
+
+        function getColorForLength(len) {
+            if (!len) return '#444444'; // Sin largo -> Gris oscuro
+            if (lengthColors[len]) return lengthColors[len];
+            return '#8EA4AD'; // Largo desconocido -> Azul palido
+        }
+
+        function parseGradeKeyFromName(name) {
+            const raw = String(name || '').toUpperCase();
+            if (!raw) return 'OTRO';
+            if (raw.includes('RECH')) return 'RECHAZO';
+            if (raw.includes('COL')) return 'COL';
+
+            let m = raw.match(/\(([0-9X])\)/i);
+            if (m) return `G${String(m[1]).toUpperCase()}`;
+
+            m = raw.match(/\bG(?:RADO)?\s*([0-9X])\b/i);
+            if (m) return `G${String(m[1]).toUpperCase()}`;
+
+            return 'OTRO';
+        }
+
+        function getDominantGrade(info) {
+            if (!info || !info.products_breakdown || info.products_breakdown.length === 0) return 'OTRO';
+            let dominant = null, maxCant = 0;
+            info.products_breakdown.forEach(p => {
+                if (p.cant > maxCant) { maxCant = p.cant; dominant = p.name; }
+            });
+            return parseGradeKeyFromName(dominant);
+        }
+
+        function getColorForGrade(gradeKey) {
+            const key = String(gradeKey || 'OTRO').toUpperCase();
+            if (gradeColors[key]) return gradeColors[key];
+            return '#8EA4AD';
+        }
+
+        function getColorCombinedPriority(info) {
+            const gradeKey = getDominantGrade(info);
+            if (gradeColors[gradeKey]) return gradeColors[gradeKey];
+
+            const lenKey = getDominantLength(info);
+            if (lenKey && lengthColors[lenKey]) return lengthColors[lenKey];
+
+            return '#8EA4AD';
+        }
+
+        function openColorConfig() {
+            const list = document.getElementById('colorList');
+            const title = document.getElementById('colorConfigTitle');
+            const addBtn = document.getElementById('btnAddColorRule');
+            list.innerHTML = '';
+            if (title) {
+                title.textContent = 'Configurar Colores Combinados';
+            }
+            if (addBtn) {
+                addBtn.innerHTML = '+ Añadir Regla';
+            }
+            getCombinedColorEntries().forEach(entry => addColorRow(entry.key, entry.color));
+            document.getElementById('colorConfigModal').style.display = 'flex';
+        }
+
+        function closeColorConfig() {
+            document.getElementById('colorConfigModal').style.display = 'none';
+        }
+
+        function addColorRow(len, color) {
+            const list = document.getElementById('colorList');
+            const placeholder = 'Grado (G1/COL/RECHAZO) o Largo (mm)';
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.gap = '10px';
+            row.style.marginBottom = '10px';
+            row.className = 'color-row';
+            row.innerHTML = `
+                <input type="text" class="form-control" style="width: 170px;" placeholder="${placeholder}" value="${len}">
+                <input type="color" style="width: 50px; height: 35px; border:none; background:transparent;" value="${color}">
+                <button onclick="this.parentElement.remove()" style="background:#d9534f; color:white; border:none; border-radius:4px; cursor:pointer; padding: 0 10px;">X</button>
+            `;
+            list.appendChild(row);
+        }
+
+        function saveColorConfig() {
+            const newGradeColors = {};
+            const newLengthColors = {};
+            document.querySelectorAll('.color-row').forEach(row => {
+                let key = row.children[0].value.trim();
+                let col = row.children[1].value;
+                if (!key) return;
+                if (/^\d+$/.test(key)) {
+                    newLengthColors[key] = col;
+                } else {
+                    key = key.toUpperCase();
+                    newGradeColors[key] = col;
+                }
+            });
+
+            gradeColors = newGradeColors;
+            lengthColors = newLengthColors;
+            localStorage.setItem('drymill_grade_colors', JSON.stringify(gradeColors));
+            localStorage.setItem('drymill_lengths_colors', JSON.stringify(lengthColors));
+
+            closeColorConfig();
+            forceVisualUpdate();
+        }
+
+        function forceVisualUpdate() {
+            if (Object.keys(binsDataDict).length === 0) return;
+
+            const chartLabels = [];
+            const chartData = [];
+            const chartColors = [];
+            const colorMode = getActiveColorMode();
+
+            for (let i = 1; i <= TOTAL_BINS; i++) {
+                chartLabels.push(i.toString());
+
+                const bInfo = binsDataDict[i];
+                if (bInfo) {
+                    chartData.push(getVisualFillPercentage(bInfo, i));
+                    if (colorMode === 'combined') {
+                        chartColors.push(getColorCombinedPriority(bInfo));
+                    } else if (colorMode === 'length') {
+                        let len = getDominantLength(bInfo);
+                        chartColors.push(getColorForLength(len));
+                    } else {
+                        chartColors.push(getColorForGrade(getDominantGrade(bInfo)));
+                    }
+                } else {
+                    chartData.push(0);
+                    chartColors.push('#333333');
+                }
+            }
+            renderChart(chartLabels, chartData, chartColors);
+            handleSelectChange(); // refescar barra inferior
+        }
+        // ------------------------------------
+
+        function fetchLiveBins() {
+            return apiClient.fetch('/api/reports/bins_live')
+                .then(res => {
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return res.json();
+                })
+                .then(data => {
+                    if (data.error) {
+                        console.error("API Error: " + data.error);
+                        return;
+                    }
+                    if (!Array.isArray(data.bins)) {
+                        console.error("API Error: formato inesperado en bins_live");
+                        return;
+                    }
+                    processAndRender(data);
+                })
+                .catch(err => {
+                    console.error("Fetch Error:", err);
+                });
+        }
+
+        function triggerPieceRefresh() {
+            const nowMs = Date.now();
+            // Evita tormenta de requests cuando llegan varias piezas en milisegundos.
+            if (nowMs - lastPieceRefreshMs < 250) {
+                pieceRefreshPending = true;
+                return;
+            }
+            if (pieceRefreshInFlight) {
+                pieceRefreshPending = true;
+                return;
+            }
+
+            pieceRefreshInFlight = true;
+            pieceRefreshPending = false;
+            lastPieceRefreshMs = nowMs;
+
+            Promise.all([
+                fetchLiveBins(),
+                fetchTurnTotals(),
+            ]).finally(() => {
+                pieceRefreshInFlight = false;
+                if (pieceRefreshPending) {
+                    pieceRefreshPending = false;
+                    triggerPieceRefresh();
+                }
+            });
+        }
+
+        function triggerHistoryRefresh() {
+            const nowMs = Date.now();
+            // Throttle para no saturar cuando hay muchos eventos seguidos.
+            if (nowMs - lastHistoryRefreshMs < 600) {
+                historyRefreshPending = true;
+                return;
+            }
+            if (historyRefreshInFlight) {
+                historyRefreshPending = true;
+                return;
+            }
+
+            historyRefreshInFlight = true;
+            historyRefreshPending = false;
+            lastHistoryRefreshMs = nowMs;
+
+            fetchPackagesHistory().finally(() => {
+                historyRefreshInFlight = false;
+                if (historyRefreshPending) {
+                    historyRefreshPending = false;
+                    triggerHistoryRefresh();
+                }
+            });
+        }
+
+        function connectLiveWs() {
+            wsClient.addListener((event) => {
+                if (event.type === 'status') {
+                    wsConnected = event.status === 'connected';
+                    applyRefreshPolicy();
+                } else if (event.type === 'message') {
+                    const payload = event.data;
+                    // Refresca en cada nuevo registro de pieza.
+                    if (!payload || payload.type === 'piece_update') {
+                        // Incremento optimista inmediato pieza a pieza (sin esperar caché del backend)
+                        const kpiEl = document.getElementById('kpi-pieces');
+                        if (kpiEl) {
+                            const cur = parseInt(kpiEl.textContent.replace(/\./g, '').replace(/,/g, ''), 10) || 0;
+                            kpiEl.textContent = (cur + 1).toLocaleString();
+                        }
+                        triggerPieceRefresh();
+
+                        // Histórico de paquetes: refrescar al detectar evacuación.
+                        const d = payload && payload.data ? payload.data : null;
+                        if (d && (d.evacuate === true || d.discharge_type === 'manual')) {
+                            triggerHistoryRefresh();
+                        }
+                    }
+                }
+            });
+            wsClient.connect();
+        }
+
+        function processAndRender(data) {
+            binsDataDict = {};
+
+            let totalVol = 0;
+            let totalPieces = 0;
+            let emptyCount = 0; // Se calculará dinámicamente con los arrays
+            let sortCounts = {};
+
+            let fullIds = [];
+            let emptyIds = [];
+            let disabledIds = [];
+
+            let productiveBins = [];
+            for (let i = 1; i <= 30; i++) productiveBins.push(i);
+
+            let reportedProductiveSet = new Set();
+
+            const selectEl = document.getElementById('select_bin_status');
+            const currentSelected = selectEl.value;
+            selectEl.innerHTML = '<option value="-1">Seleccionar Buzón</option>';
+
+            data.bins.forEach(b => {
+                let idNum = parseInt(b.bin_id);
+
+                if (!Number.isInteger(idNum) || idNum < 1 || idNum > TOTAL_BINS) {
+                    return;
+                }
+
+                // Siempre guardar para el gráfico
+                binsDataDict[idNum] = b;
+
+                // Restringir cálculos KPI/productivos solo a buzones 1..30
+                if (idNum >= 1 && idNum <= 30) {
+                    reportedProductiveSet.add(idNum);
+
+                    // REGLAS ABSOLUTAS DE ESTADO (TISA DICTA):
+                    if (b.enabled === false) {
+                        disabledIds.push(idNum);
+                    } else if (b.status === "spare") {
+                        // "spare" en base de datos = "Libre" para sistema productivo
+                        emptyIds.push(idNum);
+                    }
+
+                    totalPieces += b.pieces;
+                    totalVol += b.volume_m3;
+
+                    if (b.fill_percentage > 0) {
+                        let sortName = b.sort_name && b.sort_name.trim() !== "" ? b.sort_name : "Sin Asignar";
+                        if (!sortCounts[sortName]) {
+                            sortCounts[sortName] = { count: 0, bins: [], volume: 0 };
+                        }
+                        sortCounts[sortName].count++;
+                        sortCounts[sortName].bins.push(idNum);
+                        sortCounts[sortName].volume += Number(b.volume_m3 || 0);
+                    }
+
+                    if (isBinFull(b, idNum)) {
+                        fullIds.push(idNum);
+                    }
+                }
+            });
+
+            // Procesar los "no reportados": si Tisa no los manda, están vacíos/spare.
+            // Solo se marca deshabilitado si la API lo dice explícitamente con enabled===false.
+            productiveBins.forEach(i => {
+                if (!reportedProductiveSet.has(i)) {
+                    emptyIds.push(i);
+                }
+            });
+
+            // Ordenar los listados para mejor presentación
+            emptyIds.sort((a, b) => a - b);
+            disabledIds.sort((a, b) => a - b);
+            fullIds.sort((a, b) => a - b);
+
+            document.getElementById('kpi-vol').textContent = totalVol.toFixed(3);
+            document.getElementById('kpi-full').textContent = fullIds.length;
+            document.getElementById('kpi-full').parentElement.title = fullIds.length ? 'Identificadores: ' + fullIds.join(', ') : 'Ninguno';
+
+            document.getElementById('kpi-empty').textContent = emptyIds.length;
+            document.getElementById('kpi-empty').parentElement.title = emptyIds.length ? 'Identificadores: ' + emptyIds.join(', ') : 'Ninguno';
+
+            document.getElementById('kpi-disabled').textContent = disabledIds.length;
+            document.getElementById('kpi-disabled').parentElement.title = disabledIds.length ? 'Identificadores: ' + disabledIds.join(', ') : 'Ninguno';
+
+            // Llenar tabla de % de uso por Sort
+            const tbodySort = document.getElementById('tbl_sort_usage');
+            tbodySort.innerHTML = '';
+
+            let sortArray = Object.keys(sortCounts).map(name => {
+                return {
+                    name: name,
+                    count: sortCounts[name].count,
+                    bins: sortCounts[name].bins.slice().sort((a, b) => a - b),
+                    volume: sortCounts[name].volume
+                };
+            });
+            sortArray.sort((a, b) => b.count - a.count); // desc
+
+            if (sortArray.length === 0) {
+                tbodySort.innerHTML = '<tr><td colspan="2" style="text-align:center; color:#555;">No hay productos en uso</td></tr>';
+            } else {
+                sortArray.forEach(item => {
+                    let pct = ((item.count / EFFECTIVE_BINS_COUNT) * 100).toFixed(1);
+                    let binsLinks = item.bins.length
+                        ? item.bins.map(binId => {
+                            const info = binsDataDict[binId];
+                            const chip = getBinChipVisual(info, binId);
+                            return `<button type="button" class="bin-chip" data-bin-id="${binId}" style="--chip-bg:${chip.bg}; --chip-border:${chip.border}; --chip-text:${chip.text};" title="Buzón ${binId} | Llenado ${chip.fill.toFixed(1)}%" onclick="goToBin(${binId})">${binId}</button>`;
+                        }).join('')
+                        : '<span style="color:#777;">-</span>';
+                    tbodySort.innerHTML += `<tr><td><div>${item.name}</div><div style="color:#A1A1AA; font-size:0.72rem; margin-top:4px;">Buzones: ${binsLinks}</div></td><td style="text-align:right; color:#BFB800; font-weight:bold;">${pct}%<div style="color:#DFD1A7; font-size:0.78rem; margin-top:2px;">${item.volume.toFixed(3)} m3</div></td></tr>`;
+                });
+            }
+
+            const chartLabels = [];
+            const chartData = [];
+            const chartColors = [];
+            const colorMode = getActiveColorMode();
+
+            for (let i = 1; i <= TOTAL_BINS; i++) {
+                // Agregar al gráfico y select TODOS (incluyendo 31 y 32)
+                chartLabels.push(i.toString());
+
+                // Populate options Solo si es la primera carga (selectEl se limpia al inicio de processAndRender)
+                let opt = document.createElement('option');
+                opt.value = i;
+                if (i === 31) opt.textContent = 'Buzón 31 (Rechazos)';
+                else if (i === 32) opt.textContent = 'Buzón 32 (Pérdidas)';
+                else opt.textContent = 'Buzón ' + i;
+
+                selectEl.appendChild(opt);
+
+                const bInfo = binsDataDict[i];
+                if (bInfo) {
+                    chartData.push(getVisualFillPercentage(bInfo, i));
+                    if (colorMode === 'combined') {
+                        chartColors.push(getColorCombinedPriority(bInfo));
+                    } else if (colorMode === 'length') {
+                        chartColors.push(getColorForLength(getDominantLength(bInfo)));
+                    } else {
+                        chartColors.push(getColorForGrade(getDominantGrade(bInfo)));
+                    }
+                } else {
+                    chartData.push(0);
+                    chartColors.push('#333333');
+                }
+            }
+
+            // LÓGICA STAKER 2 (Buzón 33): Refresco de UI estática de estado si no ha cargado histórico.
+            const b33 = binsDataDict[33];
+            const stakerCard = document.getElementById('kpi_staker2_box');
+            const stakerTitle = document.getElementById('lbl_staker2_title');
+
+            if (b33) {
+                let isEnabled = b33.enabled;
+                if (isEnabled === false) {
+                    stakerCard.style.borderColor = '#d9534f';
+                    stakerCard.style.background = 'rgba(217, 83, 79, 0.1)';
+                    stakerCard.classList.remove('blinking-orange');
+                    stakerTitle.style.color = '#d9534f';
+                    stakerTitle.textContent = "DESHABILITADO";
+                }
+            } else {
+                // Tisa lo ocultó por estar spare o desconectado
+                stakerCard.style.borderColor = '#777777';
+                stakerCard.style.background = 'rgba(119, 119, 119, 0.1)';
+                stakerCard.classList.remove('blinking-orange');
+                stakerTitle.style.color = '#777777';
+                stakerTitle.textContent = "SIN CONEXION";
+            }
+
+            // Restore selection if applies
+            if (currentSelected != "-1" && currentSelected != "") {
+                selectEl.value = currentSelected;
+            }
+
+            renderChart(chartLabels, chartData, chartColors);
+
+            // If already selected, update the bottom view
+            if (currentSelected != "-1") {
+                showDetail(parseInt(currentSelected));
+            }
+        }
+
+        function renderChart(labels, data, bgColors) {
+            const ctx = document.getElementById('binsChart').getContext('2d');
+            if (myChart) myChart.destroy();
+
+            const binLabelCirclePlugin = {
+                id: 'binLabelCirclePlugin',
+                afterDraw(chart) {
+                    const xScale = chart.scales.x;
+                    if (!xScale) return;
+
+                    const c = chart.ctx;
+                    const y = chart.chartArea.bottom + 18;
+                    const radius = 11;
+
+                    c.save();
+                    c.font = '700 10px JetBrains Mono, monospace';
+                    c.textAlign = 'center';
+                    c.textBaseline = 'middle';
+
+                    labels.forEach((rawLabel, index) => {
+                        const binId = parseInt(rawLabel, 10);
+                        const info = binsDataDict[binId];
+                        const x = xScale.getPixelForTick(index);
+
+                        let fillColor = '#777777';
+                        if (info) {
+                            fillColor = info.enabled === false ? '#d9534f' : '#5cb85c';
+                        }
+
+                        c.beginPath();
+                        c.fillStyle = fillColor;
+                        c.arc(x, y, radius, 0, Math.PI * 2);
+                        c.fill();
+
+                        c.beginPath();
+                        c.strokeStyle = 'rgba(245, 245, 247, 0.55)';
+                        c.lineWidth = 1.2;
+                        c.arc(x, y, radius, 0, Math.PI * 2);
+                        c.stroke();
+
+                        c.fillStyle = '#111111';
+                        c.fillText(String(binId), x, y + 0.2);
+                    });
+
+                    c.restore();
+                }
+            };
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                plugins: [binLabelCirclePlugin],
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '% Llenado',
+                        data: data,
+                        backgroundColor: bgColors,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    layout: {
+                        padding: {
+                            bottom: 34
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.9)',
+                            titleColor: '#BFB800',
+                            bodyFont: { size: 14 },
+                            callbacks: {
+                                title: function (ctxInfo) {
+                                    return 'Buzón ' + ctxInfo[0].label;
+                                },
+                                label: function (ctxInfo) {
+                                    const binId = parseInt(ctxInfo.label);
+                                    const info = binsDataDict[binId];
+                                    let arr = [];
+                                    if (info) {
+                                        const visualFill = getVisualFillPercentage(info, binId);
+                                        arr.push(`Llenado visual: ${visualFill.toFixed(1)}%`);
+                                        arr.push(`Llenado reportado: ${Number(info.fill_percentage || 0).toFixed(1)}%`);
+                                        arr.push(`Volumen: ${info.volume_m3.toFixed(3)} m3`);
+                                        arr.push(`Piezas: ${info.pieces}`);
+                                        arr.push(`Sort: ${info.sort_name}`);
+                                    } else {
+                                        arr.push("Buzón Vacío / Sin datos");
+                                    }
+                                    return arr;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { stepSize: 10, color: '#888' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        x: {
+                            ticks: { display: false },
+                            grid: { display: false }
+                        }
+                    },
+                    onClick: (evt, activeElements) => {
+                        if (activeElements.length > 0) {
+                            const index = activeElements[0].index;
+                            const binId = parseInt(labels[index]);
+                            document.getElementById('select_bin_status').value = binId;
+                            showDetail(binId);
+                        }
+                    }
+                }
+            });
+        }
+
+        function handleSelectChange() {
+            const val = document.getElementById('select_bin_status').value;
+            if (val != "-1") {
+                showDetail(parseInt(val));
+            } else {
+                clearDetail();
+            }
+        }
+
+        function goToBin(binId) {
+            const selectEl = document.getElementById('select_bin_status');
+            if (!selectEl) return;
+            selectEl.value = String(binId);
+            showDetail(binId);
+        }
+
+        function updateBinChipSelection(selectedBinId) {
+            const chips = document.querySelectorAll('.bin-chip');
+            chips.forEach(chip => {
+                const chipBinId = parseInt(chip.dataset.binId, 10);
+                chip.classList.toggle('active', Number.isInteger(selectedBinId) && chipBinId === selectedBinId);
+            });
+        }
+
+        function showDetail(binId) {
+            const info = binsDataDict[binId];
+
+            updateBinChipSelection(binId);
+
+            document.getElementById('lbl_bin_id').textContent = binId;
+
+            const pb = document.getElementById('pb_fill');
+            const pct = info ? info.fill_percentage : 0;
+            pb.style.width = pct + '%';
+            pb.textContent = pct + '%';
+
+            const colorMode = getActiveColorMode();
+            if (info) {
+                if (colorMode === 'combined') pb.style.backgroundColor = getColorCombinedPriority(info);
+                else if (colorMode === 'length') pb.style.backgroundColor = getColorForLength(getDominantLength(info));
+                else pb.style.backgroundColor = getColorForGrade(getDominantGrade(info));
+            } else {
+                pb.style.backgroundColor = '#777777';
+            }
+
+            if (info) {
+                document.getElementById('lbl_type').textContent = "regular"; // Todo: bind if available
+                document.getElementById('lbl_enabled').innerHTML = info.enabled ? '<span style="color:#5cb85c">Sí</span>' : '<span style="color:#d9534f">No</span>';
+
+                let translateStatus = info.status;
+                if (info.status === "active") translateStatus = "Activo";
+                if (info.status === "spare") translateStatus = "Libre";
+                if (info.status === "offline") translateStatus = "Desconectado"; // o el literal si se prefiere
+                if (info.status === "full") translateStatus = "Lleno";
+                document.getElementById('lbl_status').textContent = translateStatus;
+
+                document.getElementById('lbl_volume').textContent = info.volume_m3.toFixed(3) + ' m3';
+                document.getElementById('lbl_pieces').textContent = info.pieces.toLocaleString();
+                document.getElementById('lbl_sort').textContent = info.sort_name;
+
+                let missing = "---";
+                if (isBinFull(info, binId)) {
+                    missing = "0";
+                } else if (info.fill_percentage > 0 && info.pieces > 0) {
+                    let cap = info.pieces / (info.fill_percentage / 100);
+                    missing = Math.max(0, Math.round(cap - info.pieces)).toLocaleString();
+                }
+                document.getElementById('lbl_missing').textContent = missing;
+
+
+                const tbody = document.getElementById('tbl_products');
+                tbody.innerHTML = '';
+                if (info.products_breakdown && info.products_breakdown.length > 0) {
+                    info.products_breakdown.forEach(p => {
+                        tbody.innerHTML += `<tr><td>${p.name}</td><td>${p.cant}</td></tr>`;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; color:#555;">No hay registro de productos.</td></tr>';
+                }
+            } else {
+                clearDetailPartial(binId);
+            }
+        }
+
+        function clearDetailPartial(binId) {
+            if (typeof binId !== 'number' || Number.isNaN(binId)) {
+                document.getElementById('lbl_type').textContent = "---";
+                document.getElementById('lbl_enabled').innerHTML = '<span style="color:#A1A1AA">---</span>';
+                document.getElementById('lbl_status').textContent = "---";
+                document.getElementById('lbl_volume').textContent = "0.00 m3";
+                document.getElementById('lbl_pieces').textContent = "0";
+                document.getElementById('lbl_missing').textContent = "---";
+                document.getElementById('lbl_sort').textContent = "no asignado";
+                return;
+            }
+
+            document.getElementById('lbl_type').textContent = "---";
+
+            // INFERENCIA para buzones ocultos por Tisa
+            let isKnownDisabled = (binId === 4 || binId === 17 || binId === 20 || binId === 28);
+
+            document.getElementById('lbl_enabled').innerHTML = !isKnownDisabled ? '<span style="color:#5cb85c">Sí</span>' : '<span style="color:#d9534f">No</span>';
+            document.getElementById('lbl_status').textContent = isKnownDisabled ? "Deshabilitado" : "Libre";
+
+            document.getElementById('lbl_volume').textContent = "0.00 m3";
+            document.getElementById('lbl_pieces').textContent = "0";
+            document.getElementById('lbl_missing').textContent = "---";
+            document.getElementById('lbl_sort').textContent = "no asignado";
+            document.getElementById('tbl_products').innerHTML = '<tr><td colspan="2" style="text-align:center; color:#555;">Buzón vacío</td></tr>';
+        }
+
+        function clearDetail() {
+            document.getElementById('lbl_bin_id').textContent = '';
+            document.getElementById('pb_fill').style.width = '0%';
+            document.getElementById('pb_fill').textContent = '0%';
+            document.getElementById('pb_fill').style.backgroundColor = '#337ab7';
+            updateBinChipSelection(null);
+            clearDetailPartial();
+            document.getElementById('tbl_products').innerHTML = '<tr><td colspan="2" style="text-align:center; color:#555;">Seleccione un buzón para ver los detalles de los productos</td></tr>';
+        }
+
+        // --- SISTEMA DE ACUMULADOS HISTÓRICOS DEL TURNO ---
+        function fetchTurnTotals() {
+            return apiClient.fetch('/api/stats/today?_t=' + Date.now())
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) return;
+                    let staker2Tot = data.staker2_total || 0;
+                    const acceptedTotal = Number(data.accepted_total ?? data.total ?? 0);
+                    let generalTot = acceptedTotal || 1; // evitar division por 0
+                    const s1Eff = Number(data.stacker1_stacking_effectiveness_percent || 0);
+                    const s1Closed = Number(data.stacker1_packages_closed || 0);
+                    const s1Complete = Number(data.stacker1_packages_complete || 0);
+                    const s1Partial = Number(data.stacker1_packages_partial || 0);
+
+                    document.getElementById('kpi-pieces').textContent = acceptedTotal.toLocaleString();
+
+                    document.getElementById('lbl_staker2_pieces').textContent = staker2Tot.toLocaleString();
+                    document.getElementById('lbl_staker2_pct').textContent = '(' + ((staker2Tot / generalTot) * 100).toFixed(1) + '%)';
+
+                    const effEl = document.getElementById('lbl_stacker1_eff');
+                    if (effEl) {
+                        effEl.textContent = s1Eff.toFixed(1) + '%';
+                    }
+                    const closedEl = document.getElementById('lbl_stacker1_closed');
+                    if (closedEl) {
+                        closedEl.textContent = s1Closed.toLocaleString('es-CL');
+                    }
+                    const closedSubEl = document.getElementById('lbl_stacker1_closed_sub');
+                    if (closedSubEl) {
+                        closedSubEl.textContent = `Stacker 1: Cierres (${s1Complete.toLocaleString('es-CL')} completos | ${s1Partial.toLocaleString('es-CL')} parciales)`;
+                    }
+
+                    // Lógica del semáforo inactivo enganchada al acumulador real:
+                    const b33 = binsDataDict[33];
+                    if (b33 && b33.enabled) {
+                        const stakerCard = document.getElementById('kpi_staker2_box');
+                        const stakerTitle = document.getElementById('lbl_staker2_title');
+
+                        if (lastStaker2Pieces === -1) {
+                            lastStaker2Pieces = staker2Tot;
+                            staker2IdleSince = Date.now();
+                        } else if (staker2Tot > lastStaker2Pieces) {
+                            lastStaker2Pieces = staker2Tot;
+                            staker2IdleSince = Date.now();  // Madera ingresó
+                        }
+
+                        let idleTimeMs = Date.now() - staker2IdleSince;
+                        if (idleTimeMs > 60000) {
+                            stakerCard.style.borderColor = '#f0ad4e';
+                            stakerCard.style.background = 'rgba(240, 173, 78, 0.1)';
+                            stakerCard.classList.add('blinking-orange');
+                            stakerTitle.style.color = '#f0ad4e';
+                            stakerTitle.textContent = "SIN FLUJO > 1 MIN";
+                        } else {
+                            stakerCard.style.borderColor = '#5cb85c';
+                            stakerCard.style.background = 'rgba(92, 184, 92, 0.1)';
+                            stakerCard.classList.remove('blinking-orange');
+                            stakerTitle.style.color = '#5cb85c';
+                            stakerTitle.textContent = "OPERANDO";
+                        }
+                    }
+                })
+                .catch(err => console.error("Fetch Totals Error:", err));
+        }
+
+        function loadShiftBanner() {
+            apiClient.fetch('/api/config/shift')
+                .then(res => res.json())
+                .then(data => {
+                    const banner = document.getElementById('shift-banner');
+                    if (data.nombre) {
+                        banner.innerHTML = `${data.nombre} | Sup: <span style="color:white">${data.supervisor || '-'}</span> | Op: <span style="color:white">${data.operador || '-'}</span> | Horario: ${data.inicio} - ${data.termino}`;
+                    } else {
+                        banner.innerHTML = `Sin configuración de turno activo`;
+                    }
+                })
+                .catch(err => console.error(err));
+        }
+
+        function escapeHtml(text) {
+            const value = String(text ?? '');
+            return value
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatTimeOnly(isoValue) {
+            if (!isoValue) return '--:--:--';
+            const dt = new Date(isoValue);
+            if (Number.isNaN(dt.getTime())) return '--:--:--';
+            return dt.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        function renderPackageDetails(products) {
+            if (!Array.isArray(products) || products.length === 0) {
+                return '<span style="color:#777;">Sin detalle</span>';
+            }
+            return products.map(p => {
+                const name = escapeHtml(p.name || 'Sin nombre');
+                const cant = Number(p.cant || 0).toLocaleString('es-CL');
+                const len = p.length_mm ? ` | ${Math.round(Number(p.length_mm))} mm` : '';
+                const grade = escapeHtml(p.grade || '-');
+                const cls = escapeHtml(p.class || 'Normal');
+                return `<div style="margin-bottom:2px;"><span>${name}</span> <span style="color:#A1A1AA; font-size:0.75rem;">(${cant} pz${len} | G:${grade} | ${cls})</span></div>`;
+            }).join('');
+        }
+
+        function fetchPackagesHistory() {
+            const modeEl = document.getElementById('pkg_history_mode');
+            const selectedMode = modeEl ? modeEl.value : 'auto';
+            return apiClient.fetch('/api/packages/shift-history?limit=150&mode=' + encodeURIComponent(selectedMode) + '&_t=' + Date.now())
+                .then(res => {
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return res.json();
+                })
+                .then(data => {
+                    const tbody = document.getElementById('tbl_packages_history');
+                    if (!tbody) return;
+                    const sourceLabel = data.scope === 'historico' ? 'Historico' : 'Turno';
+
+                    if (data.error) {
+                        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#d9534f;">${escapeHtml(data.error)}</td></tr>`;
+                        return;
+                    }
+
+                    const items = Array.isArray(data.items) ? data.items : [];
+                    document.getElementById('pkg_history_count').textContent = Number(data.count || items.length).toLocaleString('es-CL');
+                    document.getElementById('pkg_history_pieces').textContent = Number(data.total_pieces || 0).toLocaleString('es-CL');
+                    document.getElementById('pkg_history_scope').textContent = data.scope === 'historico' ? 'historico global' : 'turno actual';
+                    document.getElementById('pkg_history_updated').textContent = new Date().toLocaleTimeString('es-CL');
+
+                    if (items.length === 0) {
+                        const emptyMsg = selectedMode === 'historical'
+                            ? 'Sin paquetes en historico global.'
+                            : 'Sin paquetes evacuados en este turno.';
+                        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#777;">${emptyMsg}</td></tr>`;
+                        return;
+                    }
+
+                    tbody.innerHTML = items.map(item => {
+                        const packageId = item.package_id != null ? String(item.package_id) : '-';
+                        const serial = escapeHtml(item.serial || '-');
+                        const zone = escapeHtml(item.zone || '-');
+                        const title = escapeHtml(item.name || '-');
+                        const hour = formatTimeOnly(item.timestamp);
+                        const pieces = Number(item.pieces_total || 0).toLocaleString('es-CL');
+                        const gradeSummary = escapeHtml(item.grade_summary || '-');
+                        const classSummary = escapeHtml(item.class_summary || 'Normal');
+                        const detailsHtml = renderPackageDetails(item.products_detail);
+                        const isManual = item.discharge_type === 'manual';
+                        const dischargeBadge = isManual
+                            ? `<span title="Descarga manual por operador" style="display:inline-block; padding:2px 8px; border:1px solid rgba(255,160,50,0.7); border-radius:999px; color:#FFA033; font-size:0.73rem; background:rgba(255,140,0,0.10);">Manual</span>`
+                            : `<span title="Descarga automática por llenado" style="display:inline-block; padding:2px 8px; border:1px solid rgba(191,184,0,0.55); border-radius:999px; color:#DFD1A7; font-size:0.73rem;">Auto</span>`;
+                        return `
+                            <tr>
+                                <td style="white-space:nowrap;">${hour}</td>
+                                <td>${zone}</td>
+                                <td><div style="font-weight:600; color:#DFD1A7;">#${escapeHtml(packageId)}</div><div style="font-size:0.74rem; color:#A1A1AA;">${title}</div></td>
+                                <td>${serial}</td>
+                                <td style="text-align:right;">${pieces}</td>
+                                <td>${dischargeBadge}</td>
+                                <td><span style="color:#DFD1A7; font-weight:600;">G:${gradeSummary}</span><div style="font-size:0.74rem; color:#A1A1AA; margin-top:2px;">${classSummary}</div></td>
+                                <td>${detailsHtml}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                })
+                .catch(err => {
+                    console.error('Fetch Package History Error:', err);
+                    const tbody = document.getElementById('tbl_packages_history');
+                    if (tbody) {
+                        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#d9534f;">No fue posible cargar el historico de paquetes.</td></tr>';
+                    }
+                });
+        }
+
+        let refreshTimers = { bins: null, turn: null, history: null, shift: null, runtime: null };
+        let runtimeState = {
+            quiet_window: false,
+            poll_seconds: 5,
+            degraded_mode: false,
+            db_available: true,
+            stomp_connected: true,
+        };
+
+        function clearRefreshTimers() {
+            Object.keys(refreshTimers).forEach(k => {
+                if (refreshTimers[k]) {
+                    clearInterval(refreshTimers[k]);
+                    refreshTimers[k] = null;
+                }
+            });
+        }
+
+        function applyRefreshPolicy() {
+            clearRefreshTimers();
+            const binsMs = (runtimeState.poll_seconds || 5) * 1000;
+            const turnMs = runtimeState.quiet_window ? 120000 : 30000;
+            const historyMs = runtimeState.quiet_window ? 180000 : 60000;
+
+            // Con WebSocket activo, la actualización principal es pieza-a-pieza.
+            // Dejamos polling de bins muy espaciado solo como respaldo.
+            refreshTimers.bins = setInterval(fetchLiveBins, wsConnected ? 60000 : binsMs);
+            refreshTimers.turn = setInterval(fetchTurnTotals, turnMs);
+            // Con WS activo, histórico se actualiza por evento de evacuación.
+            // Se deja polling lento de respaldo por resiliencia.
+            refreshTimers.history = setInterval(fetchPackagesHistory, wsConnected ? 300000 : historyMs);
+            refreshTimers.shift = setInterval(loadShiftBanner, 60000);
+            refreshTimers.runtime = setInterval(fetchRuntimeStatus, 60000);
+        }
+
+        function renderRuntimeBanner() {
+            const el = document.getElementById('runtime-banner');
+            if (!el) return;
+            if (runtimeState.degraded_mode) {
+                el.style.background = 'rgba(217, 83, 79, 0.14)';
+                el.style.borderColor = 'rgba(217, 83, 79, 0.55)';
+                el.style.color = '#f6a3a0';
+                const mongoTxt = runtimeState.db_available ? 'Mongo OK' : 'Mongo desconectado';
+                const stompTxt = runtimeState.stomp_connected ? 'STOMP OK' : 'STOMP desconectado';
+                el.textContent = `Modo degradado: ${mongoTxt} | ${stompTxt}. Se muestran datos parciales/fallback.`;
+                return;
+            }
+            if (runtimeState.quiet_window) {
+                el.style.background = 'rgba(240, 173, 78, 0.14)';
+                el.style.borderColor = 'rgba(240, 173, 78, 0.55)';
+                el.style.color = '#f0ad4e';
+                el.textContent = 'Ventana sin línea activa (17:30-00:00): monitoreo en modo estable.';
+            } else {
+                el.style.background = 'rgba(92, 184, 92, 0.14)';
+                el.style.borderColor = 'rgba(92, 184, 92, 0.55)';
+                el.style.color = '#8fd18f';
+                el.textContent = 'Ventana operativa activa: monitoreo en tiempo real.';
+            }
+        }
+
+        async function fetchRuntimeStatus() {
+            try {
+                const res = await apiClient.fetch('/api/system/runtime-status?_t=' + Date.now());
+                const data = await res.json();
+                if (!res.ok || data.error) return;
+
+                const nextQuiet = !!data.quiet_window;
+                const nextPoll = Number(data.recommended_poll_seconds || 5);
+                const nextDegraded = !!data.degraded_mode;
+                const nextDbAvailable = data.db_available !== false;
+                const nextStompConnected = data.stomp_connected !== false;
+                const changed = nextQuiet !== runtimeState.quiet_window || nextPoll !== runtimeState.poll_seconds;
+
+                runtimeState.quiet_window = nextQuiet;
+                runtimeState.poll_seconds = nextPoll;
+                runtimeState.degraded_mode = nextDegraded;
+                runtimeState.db_available = nextDbAvailable;
+                runtimeState.stomp_connected = nextStompConnected;
+                renderRuntimeBanner();
+
+                if (changed) {
+                    applyRefreshPolicy();
+                }
+            } catch (err) {
+                // Fallback silencioso para no romper UI si el endpoint no responde.
+            }
+        }
+
+        // Initialize & Auto-refresh
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchLiveBins();
+            fetchTurnTotals();
+            fetchPackagesHistory();
+            loadShiftBanner();
+            connectLiveWs();
+            fetchRuntimeStatus().finally(() => applyRefreshPolicy());
+        });
+
+        window.addEventListener('beforeunload', () => {
+            stopWsPing();
+            if (wsReconnectTimer) {
+                clearTimeout(wsReconnectTimer);
+                wsReconnectTimer = null;
+            }
+            try {
+                if (liveWs) liveWs.close();
+            } catch (e) {
+                // noop
+            }
+        });
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+
+</html>
+
+
+
+
+
+

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DryMill 2.0 – Velocidad de Turno</title>
+  <link rel="stylesheet" href="/index.css" />
+  <script src="/vendor/chart.min.js"></script>
+  <script src="/api-client.js"></script>
+  <script src="/ui-state.js"></script>
+  <script src="/chart-service.js"></script>
+  <style>
+    :root {
+      --bg-0: #11110f;
+      --bg-1: #191713;
+      --panel: #201d18;
+      --panel-2: #26221c;
+      --border: #4d4638;
+      --text: #f3ead3;
+      --muted: #b8af98;
+      --accent: #d8bf00;
+      --accent2: #ea7600;
+      --good: #54d17a;
+      --warn: #f08a00;
+      --danger: #e05555;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(216,191,0,0.07), transparent 32%),
+        radial-gradient(circle at 84% 4%,  rgba(234,118,0,0.08),  transparent 28%),
+        linear-gradient(130deg, var(--bg-0), var(--bg-1));
+      color: var(--text);
+    }
+
+    /* ─── Header ─────────────────────────────────── */
+    .header {
+      background: linear-gradient(180deg, rgba(37,33,29,0.96) 0%, rgba(18,17,15,0.98) 100%);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(223,209,167,0.22);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.3);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.28rem;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .header-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .header-nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      padding: 0.34rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+    .header-nav a:hover { color: var(--accent); border-color: rgba(216,191,0,0.3); background: rgba(216,191,0,0.07); }
+
+    /* ─── Layout ──────────────────────────────────── */
+    .wrap { max-width: 1340px; margin: 0 auto; padding: 1.1rem 1rem 2rem; }
+
+    /* ─── Toolbar ─────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.9rem;
+      padding: 0.65rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(32,29,24,0.82);
+    }
+    .toolbar label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .bucket-group { display: flex; gap: 4px; }
+    .bucket-btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      border-radius: 8px;
+      height: 34px;
+      padding: 0 0.85rem;
+      cursor: pointer;
+      font-size: 0.83rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      transition: all 0.18s;
+    }
+    .bucket-btn:hover { border-color: var(--accent); color: var(--text); }
+    .bucket-btn.active { border-color: var(--accent); background: rgba(216,191,0,0.18); color: var(--accent); }
+
+    .fecha-input {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      height: 34px;
+      padding: 0 0.7rem;
+      font-size: 0.86rem;
+    }
+    .fecha-input:focus { outline: none; border-color: var(--accent); }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 9px;
+      height: 34px;
+      padding: 0 0.85rem;
+      cursor: pointer;
+      font-size: 0.83rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s;
+    }
+    .btn:hover { border-color: var(--accent2); color: var(--accent2); }
+    .btn.primary { border-color: #927900; color: #101010; background: linear-gradient(95deg, #d8bf00, #ee8a00); }
+    .btn.primary:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .toolbar-spacer { flex: 1; }
+    .refresh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; margin-left: 4px; }
+    .refresh-dot.loading { background: var(--accent); animation: pulse 0.9s ease-in-out infinite; }
+    .refresh-dot.error { background: var(--danger); }
+
+    @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.3; } }
+
+    /* ─── KPI Summary ─────────────────────────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }
+    @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 700px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-card {
+      background: linear-gradient(145deg, rgba(105,97,88,0.2), rgba(20,18,16,0.92));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+    .kpi-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-card.good .kpi-value  { color: var(--good); }
+    .kpi-card.warn .kpi-value  { color: var(--warn); }
+    .kpi-card.danger .kpi-value { color: var(--danger); }
+    .kpi-sub { font-size: 0.73rem; color: var(--muted); }
+
+    /* ─── Chart panel ─────────────────────────────── */
+    .chart-panel {
+      background: linear-gradient(145deg, rgba(105,97,88,0.15), rgba(22,20,18,0.95));
+      border: 1px solid rgba(223,209,167,0.16);
+      border-radius: 14px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .chart-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.65rem;
+    }
+    .chart-title { font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 0; }
+    .shift-info-tag {
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin-left: auto;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px 9px;
+    }
+    #chartWrap { position: relative; width: 100%; height: 370px; }
+
+    /* ─── Empty / Error state ─────────────────────── */
+    .empty-state {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 0.5rem;
+      height: 200px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .empty-state .icon { font-size: 2.5rem; opacity: 0.35; }
+
+    /* ─── Degraded banner ─────────────────────────── */
+    .degraded-banner {
+      display: none;
+      border: 1px solid rgba(240,138,0,0.5);
+      background: rgba(240,138,0,0.12);
+      color: #f0ad4e;
+      border-radius: 10px;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.83rem;
+      margin-bottom: 0.7rem;
+    }
+    .degraded-banner.visible { display: block; }
+
+    /* ─── Legend ──────────────────────────────────── */
+    .legend-row {
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+    .legend-dot { width: 12px; height: 4px; border-radius: 2px; }
+  </style>
+  <script src="/vendor/left-nav.js"></script>
+</head>
+<body>
+
+  <!-- ─── Header ──────────────────────────────────────── -->
+  <header class="header">
+    <h1>⚡ Velocidad de Turno</h1>
+    <nav class="header-nav">
+      <a href="/turnos_tablero.html">Turnos</a>
+      <a href="/piezas_online.html">Piezas</a>
+      <a href="/reports.html">Reportes</a>
+    </nav>
+  </header>
+
+  <!-- ─── Main ────────────────────────────────────────── -->
+  <main class="wrap">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <label>Agrupación:</label>
+      <div class="bucket-group" id="bucketGroup">
+        <button class="bucket-btn" data-bucket="1">1 min</button>
+        <button class="bucket-btn active" data-bucket="10">10 min</button>
+        <button class="bucket-btn" data-bucket="30">30 min</button>
+        <button class="bucket-btn" data-bucket="60">1 hora</button>
+      </div>
+
+      <label>Fecha:</label>
+      <input type="date" class="fecha-input" id="fechaInput" />
+
+      <div class="toolbar-spacer"></div>
+
+      <button class="btn" id="refreshBtn" onclick="loadData()">
+        🔄 Actualizar <span class="refresh-dot" id="refreshDot"></span>
+      </button>
+      <button class="btn" id="csvBtn" onclick="downloadCSV()">
+        📥 Descargar CSV
+      </button>
+    </div>
+
+    <!-- Degraded banner -->
+    <div class="degraded-banner" id="degradedBanner">
+      ⚠️ Modo degradado activo – los datos pueden estar incompletos (MongoDB no disponible).
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <span class="kpi-label">Vel. real prom.</span>
+        <span class="kpi-value" id="kpiRealAvg">—</span>
+        <span class="kpi-sub">piezas / min</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Vel. potencial prom.</span>
+        <span class="kpi-value" id="kpiPotAvg">—</span>
+        <span class="kpi-sub">piezas / min</span>
+      </div>
+      <div class="kpi-card" id="kpiCumplCard">
+        <span class="kpi-label">Cumplimiento</span>
+        <span class="kpi-value" id="kpiCumpl">—</span>
+        <span class="kpi-sub">% del potencial</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Piezas reales</span>
+        <span class="kpi-value" id="kpiPiezasReal">—</span>
+        <span class="kpi-sub">piezas contadas</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Piezas esperadas</span>
+        <span class="kpi-value" id="kpiPiezasEsp">—</span>
+        <span class="kpi-sub">según potencial</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Acum BMW</span>
+        <span class="kpi-value" id="kpiBmwTotal">—</span>
+        <span class="kpi-sub">piezas lug entrada</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Acum BMR</span>
+        <span class="kpi-value" id="kpiBmrTotal">—</span>
+        <span class="kpi-sub">piezas lug salida</span>
+      </div>
+      <div class="kpi-card" id="kpiLugFillCard">
+        <span class="kpi-label">Llenado Lug</span>
+        <span class="kpi-value" id="kpiLugFill">—</span>
+        <span class="kpi-sub">BMR/BMW</span>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-panel">
+      <div class="chart-panel-header">
+        <p class="chart-title">Velocidad real vs potencial</p>
+        <span class="shift-info-tag" id="shiftInfoTag">—</span>
+      </div>
+      <div id="chartWrap">
+        <canvas id="speedChart"></canvas>
+        <div class="empty-state" id="emptyState" style="display:none;">
+          <span class="icon">📊</span>
+          <span id="emptyMsg">Sin datos para el período seleccionado.</span>
+        </div>
+      </div>
+      
+    </div>
+
+  </main>
+
+  <script>
+    // ─── Estado ────────────────────────────────────────
+    let currentBucket = 10;
+    let currentFecha = null;
+    let chartInstance = null;
+    let lastData = null;
+    let autoRefreshTimer = null;
+
+    // ─── Init ───────────────────────────────────────────
+    (function init() {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('fechaInput').value = today;
+      currentFecha = today;
+
+      document.getElementById('fechaInput').addEventListener('change', (e) => {
+        currentFecha = e.target.value || null;
+        loadData();
+      });
+
+      document.querySelectorAll('.bucket-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.bucket-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentBucket = parseInt(btn.dataset.bucket);
+          loadData();
+        });
+      });
+
+      loadData();
+      scheduleAutoRefresh();
+    })();
+
+    // ─── Auto-refresh cada 60 s ─────────────────────────
+    function scheduleAutoRefresh() {
+      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+      autoRefreshTimer = setInterval(() => {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        if (!currentFecha || currentFecha === todayStr) loadData(true);
+      }, 60000);
+    }
+
+    // ─── Carga de datos ─────────────────────────────────
+    async function loadData(silent = false) {
+      const dot = document.getElementById('refreshDot');
+      const refreshBtn = document.getElementById('refreshBtn');
+      dot.className = 'refresh-dot loading';
+      refreshBtn.disabled = true;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const fechaParam = (currentFecha && currentFecha !== todayStr) ? `&fecha=${currentFecha}` : '';
+      const url = `/api/speed/shift-series?bucket_minutes=${currentBucket}${fechaParam}`;
+
+      try {
+        const res = await apiClient.fetch(url);
+        const data = await res.json();
+        lastData = data;
+        renderData(data);
+        dot.className = 'refresh-dot';
+      } catch (err) {
+        console.error('Error cargando velocidad:', err);
+        dot.className = 'refresh-dot error';
+        showEmpty('Error de conexión con el servidor.');
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    // ─── Renderizado ─────────────────────────────────────
+    function renderData(data) {
+      const degraded = data.degraded_mode === true;
+      document.getElementById('degradedBanner').classList.toggle('visible', degraded);
+
+      const items = data.items || [];
+      const summary = data.summary || {};
+      const shift = data.shift || {};
+
+      // KPIs
+      setKpi('kpiRealAvg', fmt1(summary.real_lpm_avg));
+      setKpi('kpiPotAvg',  fmt1(summary.potential_lpm_avg));
+      setKpiCumpl(summary.cumplimiento_percent);
+      setKpi('kpiPiezasReal', fmtInt(summary.pieces_total));
+      setKpi('kpiPiezasEsp',  fmtInt(summary.expected_total));
+      setKpi('kpiBmwTotal', fmtInt(summary.bmw_pieces_total));
+      setKpi('kpiBmrTotal', fmtInt(summary.bmr_pieces_total));
+      setKpiLugFill(summary.lug_fill_percent);
+
+      // Shift tag
+      const shiftTag = document.getElementById('shiftInfoTag');
+      if (shift.name) {
+        const start = shift.start ? shift.start.slice(11, 16) : '';
+        const end   = shift.end   ? shift.end.slice(11, 16)   : '';
+        const topProduct = (summary.top_product_name || '').trim();
+        shiftTag.textContent = topProduct
+          ? `${shift.name} · ${start}–${end} · Top producto: ${topProduct}`
+          : `${shift.name} · ${start}–${end}`;
+      } else {
+        shiftTag.textContent = '—';
+      }
+
+      if (!items.length) {
+        showEmpty('Sin datos para el período seleccionado.');
+        return;
+      }
+      hideEmpty();
+      renderChart(items);
+    }
+
+    function setKpi(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    }
+
+    function setKpiCumpl(pct) {
+      const el = document.getElementById('kpiCumpl');
+      const card = document.getElementById('kpiCumplCard');
+      el.textContent = pct != null ? fmt1(pct) + ' %' : '—';
+      card.classList.remove('good', 'warn', 'danger');
+      if (pct >= 90) card.classList.add('good');
+      else if (pct >= 70) card.classList.add('warn');
+      else if (pct > 0) card.classList.add('danger');
+    }
+
+    function setKpiLugFill(pct) {
+      const el = document.getElementById('kpiLugFill');
+      const card = document.getElementById('kpiLugFillCard');
+      el.textContent = pct != null ? fmt1(pct) + ' %' : '—';
+      card.classList.remove('good', 'warn', 'danger');
+      if (pct >= 95) card.classList.add('good');
+      else if (pct >= 80) card.classList.add('warn');
+      else if (pct > 0) card.classList.add('danger');
+    }
+
+    // ─── Chart.js ───────────────────────────────────────
+    function renderChart(items) {
+      const labels     = items.map(i => i.label);
+      const progData   = items.map(i => i.speed_programmed !== undefined ? i.speed_programmed : i.potential_lpm);
+      const potData    = items.map(i => i.potential_lpm);
+      const bmrData    = items.map(i => (i.bmr_pieces_count || 0) / currentBucket);
+      const bmwData    = items.map(i => (i.bmw_pieces_count || 0) / currentBucket);
+
+      const ctx = document.getElementById('speedChart').getContext('2d');
+
+      if (chartInstance) {
+        chartInstance.destroy();
+        chartInstance = null;
+      }
+
+      Chart.defaults.color = '#b8af98';
+      Chart.defaults.borderColor = 'rgba(77,70,56,0.55)';
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Velocidad programada (pzas/min)',
+              data: progData,
+              borderColor: '#3a86c8',
+              backgroundColor: 'rgba(58,134,200,0.06)',
+              borderWidth: 2,
+              pointRadius: items.length > 60 ? 0 : 3,
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#3a86c8',
+              fill: false,
+              tension: 0.2,
+              yAxisID: 'y',
+            },
+            {
+              label: 'Velocidad potencial (pzas/min)',
+              data: potData,
+              borderColor: 'rgba(234, 118, 0, 1.0)',
+              backgroundColor: 'rgba(234,118,0,0.06)',
+              borderWidth: 3.5,
+              borderDash: [6, 4],
+              pointRadius: items.length > 60 ? 0 : 3,
+              pointHoverRadius: 5,
+              pointBackgroundColor: 'rgba(234, 118, 0, 1.0)',
+              fill: false,
+              tension: 0.2,
+              yAxisID: 'y',
+            },
+            {
+              label: 'Velocidad lugloader BMR (pzas/min)',
+              data: bmrData,
+              borderColor: '#f43f5e',
+              backgroundColor: 'rgba(244,63,94,0.06)',
+              borderWidth: 2,
+              pointRadius: items.length > 60 ? 0 : 3,
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#f43f5e',
+              fill: false,
+              tension: 0.3,
+              yAxisID: 'y',
+            },
+            {
+              label: 'Piezas reales BMW (pzas/min)',
+              data: bmwData,
+              borderColor: '#d8bf00',
+              backgroundColor: 'rgba(216,191,0,0.06)',
+              borderWidth: 2.5,
+              pointRadius: items.length > 60 ? 0 : 3,
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#d8bf00',
+              fill: true,
+              tension: 0.35,
+              yAxisID: 'y',
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: true, position: 'top', labels: { color: '#b8af98', boxWidth: 12, padding: 15 } },
+            tooltip: {
+              backgroundColor: 'rgba(20,18,15,0.96)',
+              borderColor: 'rgba(77,70,56,0.7)',
+              borderWidth: 1,
+              titleColor: '#d8bf00',
+              bodyColor: '#f3ead3',
+              padding: 12,
+              callbacks: {
+                title(tooltipItems) {
+                  const idx = tooltipItems[0].dataIndex;
+                  const item = items[idx] || {};
+                  const parts = [`🕐 ${item.label || ''}`];
+                  if (item.bucket_end) parts[0] += ` – ${item.bucket_end.slice(11,16)}`;
+                  return parts;
+                },
+                afterTitle(tooltipItems) {
+                  const idx = tooltipItems[0].dataIndex;
+                  const item = items[idx] || {};
+                  const lines = [];
+                  if (item.program_name) lines.push(`📦 Programa: ${item.program_name}`);
+                  if (item.escuadria_cepilladora) lines.push(`🪚 Cepilladora: ${item.escuadria_cepilladora}`);
+                  if (item.escuadria_sorter) lines.push(`📐 Sorter: ${item.escuadria_sorter}`);
+                  return lines;
+                },
+                label(context) { return null; },
+                afterBody(tooltipItems) {
+                  const idx = tooltipItems[0].dataIndex;
+                  const item = items[idx] || {};
+                  const progVal = item.speed_programmed !== undefined ? item.speed_programmed : item.potential_lpm;
+                  const bmrLpm = (item.bmr_pieces_count || 0) / currentBucket;
+                  const bmwLpm = (item.bmw_pieces_count || 0) / currentBucket;
+                  return [
+                    ``,
+                    `⚙️ Programada:  ${fmt1(progVal)} pzas/min`,
+                    `🎯 Potencial:   ${fmt1(item.potential_lpm)} pzas/min`,
+                    `🔴 Vel. BMR:    ${fmt1(bmrLpm)} pzas/min`,
+                    `🟡 Vel. BMW:    ${fmt1(bmwLpm)} pzas/min`,
+                    `📊 Cumpl.:      ${fmt1(item.cumplimiento_percent)} %`,
+                    `🟦 BMW total:   ${fmtInt(item.bmw_pieces_count)}`,
+                    `🟧 BMR total:   ${fmtInt(item.bmr_pieces_count)}`,
+                    `🧮 Llenado:     ${fmt1(item.lug_fill_percent)} %`,
+                    ``,
+                    `✅ Piezas:      ${fmtInt(item.pieces_count)}`,
+                    `🔢 Esperadas:   ${fmtInt(item.expected_pieces)}`,
+                  ];
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(77,70,56,0.3)' },
+              ticks: {
+                maxRotation: 45,
+                autoSkip: true,
+                maxTicksLimit: 18,
+                color: '#b8af98',
+                font: { size: 11 },
+              },
+            },
+            y: {
+              position: 'left',
+              grid: { color: 'rgba(77,70,56,0.3)' },
+              title: { display: true, text: 'piezas / min', color: '#b8af98', font: { size: 11 } },
+              beginAtZero: true,
+              ticks: { color: '#b8af98', font: { size: 11 } },
+            },
+          },
+        },
+      });
+    }
+
+    // ─── Descarga CSV ───────────────────────────────────
+    async function downloadCSV() {
+      const btn = document.getElementById('csvBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Generando…';
+      try {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const fechaParam = (currentFecha && currentFecha !== todayStr) ? `&fecha=${currentFecha}` : '';
+        const url = `/api/speed/shift-series/export?bucket_minutes=${currentBucket}${fechaParam}&format=csv`;
+        const res = await apiClient.fetch(url);
+        if (!res.ok) throw new Error('Error en servidor');
+        const blob = await res.blob();
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        const cd = res.headers.get('Content-Disposition') || '';
+        const match = cd.match(/filename=([^;]+)/);
+        link.download = match ? match[1].trim() : `velocidad_turno_${currentBucket}min.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+      } catch (err) {
+        alert('Error al descargar CSV: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '📥 Descargar CSV';
+      }
+    }
+
+    // ─── Utils ──────────────────────────────────────────
+    function showEmpty(msg) {
+      document.getElementById('emptyMsg').textContent = msg || 'Sin datos.';
+      document.getElementById('emptyState').style.display = 'flex';
+      document.getElementById('speedChart').style.display = 'none';
+      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+    }
+    function hideEmpty() {
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('speedChart').style.display = 'block';
+    }
+    function fmt1(v) { return (v != null && !isNaN(v)) ? Number(v).toFixed(1) : '—'; }
+    function fmtInt(v) { return (v != null && !isNaN(v)) ? Math.round(v).toLocaleString('es-CL') : '—'; }
+  </script>
+</body>
+</html>
+
+

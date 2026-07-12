@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programas de Producción - DryMill 2.0 V2</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body>
+    <div id="layout-wrapper">
+        <div id="main-content">
+            <div class="page-container">
+                <!-- Status Message Banner -->
+                <div id="status-banner" class="alert-banner" style="display: none;">
+                    <span id="status-banner-text"></span>
+                    <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" onclick="this.parentElement.style.display='none'">X</button>
+                </div>
+
+                <!-- Active Turn Check Banner -->
+                <div id="no-active-turn-warning" class="alert-banner" style="background-color: var(--state-warning); display: none;">
+                    <span>⚠️ No hay un turno activo en el sistema. Debe iniciar un turno en la sección de Turnos antes de crear programas.</span>
+                </div>
+
+                    <!-- Create Program Card -->
+                    <div class="card">
+                        <div class="card-title">Crear Nuevo Programa</div>
+                        <form id="create-program-form">
+                            <div style="display: flex; flex-direction: column; gap: 16px;">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="id_turno_visible">Turno Asociado</label>
+                                        <input type="text" id="id_turno_visible" class="form-control" readonly placeholder="Ninguno activo">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="orden_programa">Orden Programa</label>
+                                        <input type="number" id="orden_programa" class="form-control" required min="1" placeholder="Auto-calculado">
+                                    </div>
+                                </div>
+
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="prog_hora_inicio">Hora Inicio</label>
+                                        <input type="time" id="prog_hora_inicio" class="form-control" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="prog_hora_fin">Hora Fin (Opcional)</label>
+                                        <input type="time" id="prog_hora_fin" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="prog_estado">Estado</label>
+                                        <select id="prog_estado" class="form-control" required>
+                                            <option value="ACTIVO">ACTIVO</option>
+                                            <option value="BORRADOR">BORRADOR</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Cepilladora Machine Details -->
+                                <div style="border: 1px solid var(--border-color); padding: 16px; border-radius: var(--radius-md); background-color: rgba(255,255,255,0.01);">
+                                    <div style="font-weight: 600; font-size: 13px; text-transform: uppercase; color: var(--accent-blue); margin-bottom: 12px;">CEPILLADORA</div>
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label for="cep_escuadria_id">Escuadría Cepilladora</label>
+                                            <select id="cep_escuadria_id" class="form-control" required>
+                                                <option value="">Seleccione Escuadría...</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="cep_producto_id">Producto Cepilladora</label>
+                                            <select id="cep_producto_id" class="form-control" required>
+                                                <option value="">Seleccione Producto...</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Sorter Machine Details -->
+                                <div style="border: 1px solid var(--border-color); padding: 16px; border-radius: var(--radius-md); background-color: rgba(255,255,255,0.01);">
+                                    <div style="font-weight: 600; font-size: 13px; text-transform: uppercase; color: var(--accent-blue); margin-bottom: 12px;">SORTER</div>
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label for="sort_escuadria_id">Escuadría Sorter</label>
+                                            <select id="sort_escuadria_id" class="form-control" required>
+                                                <option value="">Seleccione Escuadría...</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="sort_producto_id">Producto Sorter</label>
+                                            <select id="sort_producto_id" class="form-control" required>
+                                                <option value="">Seleccione Producto...</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; justify-content: flex-end;">
+                                    <button type="submit" class="btn btn-primary" id="btn-create-program" disabled>Registrar Programa</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                <!-- Existing Programs Table -->
+                <div class="card">
+                    <div class="card-title">Programas Registrados en el Turno Activo</div>
+                    <div id="programs-loading" class="loader-container">
+                        <div class="loader"></div>
+                        <span>Cargando programas...</span>
+                    </div>
+                    <div class="table-responsive" id="programs-table-container" style="display: none;">
+                        <table class="table-v2">
+                            <thead>
+                                <tr>
+                                    <th>Orden</th>
+                                    <th>Estado</th>
+                                    <th>Potencial Línea</th>
+                                    <th>Cepilladora (Esc/Prod)</th>
+                                    <th>Sorter (Esc/Prod)</th>
+                                    <th>Hora Inicio</th>
+                                    <th>Hora Fin</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="programs-table-body">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="programs-empty" style="display: none; text-align: center; color: var(--text-secondary); padding: 20px 0;">
+                        No hay programas registrados para este turno.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api-client-v2.js?v=2"></script>
+    <script src="../assets/layout.js?v=2"></script>
+    <script src="../js/programas.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Virtual environment
+.venv/
+venv/
+ENV/
+env/
+
+# Python caching & builds
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Databases & local state
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.local
+.env.*.local
+
+# Large data files
+*.csv
+*.zip
+*.xlsx
+
+# Local/Cached Dynamic Data folders
+data/sqlite/
+data/offline/
+data/offline_data/
+data/reports/
+
+# Root-level temporary / dump files
+/*.json
+/out.txt
+
+# OS/Editor files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*.docx

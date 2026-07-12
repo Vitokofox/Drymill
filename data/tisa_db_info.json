@@ -1,0 +1,33 @@
+{
+    "dry_mill": [
+        "products",
+        "serial_numbers",
+        "line_infos",
+        "operations",
+        "dead_time_reasons",
+        "color_bin_fields",
+        "bin_statuses",
+        "dead_time_settings",
+        "axis_lines",
+        "settings",
+        "sorts",
+        "datalogger_products",
+        "color_bins",
+        "datalogger_packages",
+        "lengths",
+        "datalogger_lugs",
+        "dead_times",
+        "saws",
+        "speeds",
+        "query_reports",
+        "rejects",
+        "product_lengths",
+        "trimmers",
+        "users",
+        "color_bin_rules",
+        "turns"
+    ],
+    "tally_cache": [
+        "packages"
+    ]
+}

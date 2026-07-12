@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DryMill 2.0 - Corte de Programa</title>
+    <link rel="stylesheet" href="/index.css">
+    <style>
+        body {
+            background: var(--color-bg-dark, #1a1a1a);
+            color: var(--color-text-bright, #f5f5f7);
+        }
+
+        .wrap {
+            max-width: 1380px;
+            margin: 1.2rem auto;
+            padding: 0 1rem 2rem;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .toolbar h1 {
+            margin: 0;
+            color: var(--color-accent-gold, #BFB800);
+            font-size: 1.55rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .toolbar .links {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .toolbar .links a {
+            text-decoration: none;
+            border: 1px solid rgba(191, 184, 0, 0.45);
+            color: #DFD1A7;
+            padding: 0.42rem 0.7rem;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            background: rgba(191, 184, 0, 0.08);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 1rem;
+        }
+
+        .panel {
+            background: linear-gradient(140deg, rgba(105, 97, 88, 0.22), rgba(26, 26, 26, 0.9));
+            border: 1px solid rgba(223, 209, 167, 0.23);
+            border-radius: 14px;
+            padding: 0.95rem;
+        }
+
+        .panel h2 {
+            margin: 0 0 0.65rem 0;
+            font-size: 0.96rem;
+            color: #DFD1A7;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .stacker-box {
+            border: 1px solid rgba(234, 118, 0, 0.45);
+            border-radius: 10px;
+            padding: 0.65rem;
+            background: rgba(234, 118, 0, 0.08);
+            font-size: 0.85rem;
+            line-height: 1.35;
+        }
+
+        .steps {
+            margin: 0;
+            padding-left: 1.1rem;
+            color: var(--color-text-muted, #A1A1AA);
+            font-size: 0.84rem;
+            line-height: 1.45;
+        }
+
+        .steps li {
+            margin-bottom: 0.35rem;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.8rem;
+        }
+
+        .control {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(223, 209, 167, 0.28);
+            color: #f5f5f7;
+            border-radius: 8px;
+            height: 34px;
+            padding: 0 0.6rem;
+        }
+
+        .btn {
+            background: linear-gradient(100deg, #BFB800, #EA7600);
+            border: none;
+            color: #121212;
+            font-weight: 700;
+            border-radius: 8px;
+            height: 34px;
+            padding: 0 0.9rem;
+            cursor: pointer;
+        }
+
+        .meta {
+            color: #A1A1AA;
+            font-size: 0.8rem;
+            margin-left: auto;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            max-height: 68vh;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.83rem;
+            min-width: 1080px;
+        }
+
+        th, td {
+            padding: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            vertical-align: top;
+        }
+
+        th {
+            color: #BFB800;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            background: rgba(20, 20, 20, 0.96);
+            z-index: 2;
+        }
+
+        .pill {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 2px 8px;
+            border: 1px solid rgba(191, 184, 0, 0.55);
+            color: #DFD1A7;
+            font-size: 0.72rem;
+            white-space: nowrap;
+        }
+
+        .muted {
+            color: #A1A1AA;
+        }
+
+        .warn {
+            color: #ffcf7a;
+        }
+
+        @media (max-width: 1080px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .meta {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+    </style>
+  <script src="/vendor/left-nav.js"></script>
+  <script src="/api-client.js"></script>
+</head>
+<body>
+    <div class="wrap">
+        <div class="toolbar">
+            <h1>Corte de Programa - Completación de Buzones</h1>
+            <div class="links">
+                <a href="/">Inicio</a>
+                <a href="/live_buzones.html">Buzones en línea</a>
+            </div>
+        </div>
+
+        <div class="grid">
+            <section class="panel">
+                <h2>Stacker 2 Primero</h2>
+                <div id="stackerBox" class="stacker-box">Cargando validación de Stacker 2...</div>
+
+                <h2 style="margin-top:1rem;">Secuencia Operativa</h2>
+                <ol id="stepsList" class="steps">
+                    <li>Cargando pasos...</li>
+                </ol>
+            </section>
+
+            <section class="panel">
+                <div class="controls">
+                    <label for="lineCount" class="muted">Líneas a trabajar</label>
+                    <select id="lineCount" class="control">
+                        <option value="3">3 líneas</option>
+                        <option value="4" selected>4 líneas</option>
+                    </select>
+                    <button class="btn" id="btnRefresh">Actualizar plan</button>
+                    <div class="meta" id="metaInfo">Generado: --</div>
+                </div>
+                <div id="runtimeNotice" class="muted" style="margin-bottom: 0.75rem;">Cargando estado operativo...</div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Buzón</th>
+                                <th>Grado / Tipo</th>
+                                <th>Largo</th>
+                                <th>Llenado</th>
+                                <th>Producto</th>
+                                <th>Acción</th>
+                                <th>FinScan</th>
+                                <th>Restauración</th>
+                            </tr>
+                        </thead>
+                        <tbody id="planTable">
+                            <tr><td colspan="9" class="muted" style="text-align:center;">Cargando plan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        function esc(v) {
+            return String(v ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function fmtTs(iso) {
+            if (!iso) return '--';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '--';
+            return d.toLocaleString('es-CL');
+        }
+
+        function fillClass(fill) {
+            const n = Number(fill || 0);
+            if (n >= 100) return 'pill';
+            if (n >= 90) return 'pill warn';
+            return 'pill';
+        }
+
+        let planTimer = null;
+        let runtimeQuietWindow = false;
+
+        function applyPlanRefreshPolicy() {
+            if (planTimer) clearInterval(planTimer);
+            const ms = runtimeQuietWindow ? 60000 : 15000;
+            planTimer = setInterval(fetchPlan, ms);
+        }
+
+        async function fetchRuntimeStatus() {
+            try {
+                const res = await apiClient.fetch('/api/system/runtime-status?_t=' + Date.now());
+                const data = await res.json();
+                if (!res.ok || data.error) return;
+
+                const nextQuiet = !!data.quiet_window;
+                const changed = nextQuiet !== runtimeQuietWindow;
+                runtimeQuietWindow = nextQuiet;
+
+                const notice = document.getElementById('runtimeNotice');
+                if (notice) {
+                    if (runtimeQuietWindow) {
+                        notice.className = 'warn';
+                        notice.textContent = 'Ventana sin línea activa (17:30-00:00): este plan se usa como preparación operativa.';
+                    } else {
+                        notice.className = 'muted';
+                        notice.textContent = 'Línea en ventana operativa: plan en actualización continua.';
+                    }
+                }
+                if (changed) applyPlanRefreshPolicy();
+            } catch (err) {
+                // Silencioso: la página puede funcionar con valores por defecto.
+            }
+        }
+
+        async function fetchPlan() {
+            const lineCount = document.getElementById('lineCount').value || '4';
+            const table = document.getElementById('planTable');
+            table.innerHTML = '<tr><td colspan="9" class="muted" style="text-align:center;">Actualizando plan...</td></tr>';
+
+            try {
+                const res = await apiClient.fetch('/api/corte-programa/plan?max_lines=' + encodeURIComponent(lineCount) + '&_t=' + Date.now());
+                const data = await res.json();
+
+                if (!res.ok || data.error) {
+                    table.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#d9534f;">${esc(data.error || 'No se pudo generar plan')}</td></tr>`;
+                    return;
+                }
+
+                document.getElementById('metaInfo').textContent = `Generado: ${fmtTs(data.generated_at)} | Ventana: ${esc(data.max_lines)} líneas`;
+
+                if (data.runtime && typeof data.runtime.quiet_window === 'boolean') {
+                    runtimeQuietWindow = !!data.runtime.quiet_window;
+                }
+
+                const s = data.stacker2 || {};
+                document.getElementById('stackerBox').innerHTML = `
+                    <div><strong>Buzón:</strong> ${esc(s.bin_id || 33)}</div>
+                    <div><strong>Estado:</strong> ${esc(s.status || '-')}</div>
+                    <div><strong>Piezas:</strong> ${esc(s.pieces ?? '-')} | <strong>Llenado:</strong> ${esc(s.fill_percentage ?? '-')}%</div>
+                    <div style="margin-top:4px;"><strong>Acción:</strong> ${esc(s.action || '-')}</div>
+                `;
+
+                const steps = Array.isArray(data.steps) ? data.steps : [];
+                const stepsList = document.getElementById('stepsList');
+                stepsList.innerHTML = steps.length
+                    ? steps.map(sv => `<li>${esc(sv)}</li>`).join('')
+                    : '<li>Sin pasos definidos.</li>';
+
+                const lines = Array.isArray(data.lines) ? data.lines : [];
+                if (!lines.length) {
+                    table.innerHTML = '<tr><td colspan="9" class="muted" style="text-align:center;">Sin buzones candidatos para completación.</td></tr>';
+                    return;
+                }
+
+                table.innerHTML = lines.map(item => {
+                    const lengthText = item.length_mm ? `${Number(item.length_mm).toLocaleString('es-CL')} mm` : '-';
+                    const fill = Number(item.fill_percentage || 0).toFixed(1);
+                    return `
+                        <tr>
+                            <td><strong>${esc(item.priority)}</strong></td>
+                            <td><span class="pill">${esc(item.bin_id)}</span><div class="muted">${esc(item.pieces)} pz</div></td>
+                            <td><div><strong>G:${esc(item.grade || '-')}</strong></div><div class="muted">${esc(item.quality_type || '-')}</div></td>
+                            <td>${esc(lengthText)}</td>
+                            <td><span class="${fillClass(fill)}">${esc(fill)}%</span></td>
+                            <td>${esc(item.product_name || '-')}</td>
+                            <td>${esc(item.action || '-')}</td>
+                            <td>${esc(item.finscan_action || '-')}</td>
+                            <td>${esc(item.restore_action || '-')}<div class="muted">${esc(item.drymill_action || '')}</div></td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                table.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#d9534f;">Error de red al consultar plan de corte.</td></tr>';
+            }
+        }
+
+        document.getElementById('btnRefresh').addEventListener('click', fetchPlan);
+        document.getElementById('lineCount').addEventListener('change', fetchPlan);
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchRuntimeStatus().finally(() => {
+                fetchPlan();
+                applyPlanRefreshPolicy();
+            });
+            setInterval(fetchRuntimeStatus, 60000);
+        });
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+

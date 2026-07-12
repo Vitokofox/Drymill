@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>DryMill 2.0 - Detalle Premium</title>
+    <link rel="stylesheet" href="/index.css">
+    <style>
+        .details-container { margin-top: 1.5rem; }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+        }
+        .data-table th, .data-table td {
+            padding: 12px;
+            border: 1px solid var(--border-glass);
+            text-align: left;
+        }
+        .data-table th {
+            background: var(--color-primary-dark);
+            color: var(--color-accent-gold);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .data-table tr:hover { background: rgba(255,255,255,0.05); }
+        .tag-hum {
+            background: #2D4059;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: #DFD1A7;
+        }
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--color-surface);
+            border-radius: 10px;
+        }
+        .btn-download {
+            background: var(--color-accent-gold);
+            color: black;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .btn-download:hover { transform: scale(1.05); }
+    </style>
+  <script src="/vendor/left-nav.js"></script>
+  <script src="/api-client.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header style="display:flex; justify-content: space-between; align-items:flex-end; border-bottom: 2px solid var(--color-accent-gold); padding-bottom: 10px; margin-bottom: 20px;">
+            <div>
+                <h1 style="margin:0; font-size: 2.5rem;">Detalle de Producción</h1>
+                <p id="period-text" style="color:var(--color-text-muted); margin:0;">Cargando registros...</p>
+            </div>
+            <div style="display:flex; gap:15px;">
+                <button class="btn-download" onclick="downloadExcel()">⬇️ DESCARGAR EXCEL</button>
+                <a href="/reports.html" class="btn-primary" style="text-decoration:none; display:flex; align-items:center;">← VOLVER</a>
+            </div>
+        </header>
+
+        <div class="details-container panel">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>FECHA/HORA</th>
+                        <th>PRODUCTO</th>
+                        <th>E [mm]</th>
+                        <th>A [mm]</th>
+                        <th>L [mm]</th>
+                        <th>GRADO</th>
+                        <th>HUMEDAD</th>
+                        <th>B. LEJANO</th>
+                        <th>B. CERCANO</th>
+                        <th>BUZÓN</th>
+                    </tr>
+                </thead>
+                <tbody id="details-body">
+                    <!-- Registros dinámicos -->
+                </tbody>
+            </table>
+
+            <div class="pagination">
+                <button class="btn-primary" id="btn-prev" onclick="changePage(-1)">ANTERIOR</button>
+                <div id="page-info">Mostrando 0 - 0</div>
+                <button class="btn-primary" id="btn-next" onclick="changePage(1)">SIGUIENTE</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function downloadExcel() {
+            try {
+                const res = await apiClient.fetch('/api/reports/export' + window.location.search);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'reporte_detalle.xlsx';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                alert('Error al descargar excel: ' + err.message);
+            }
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const start = urlParams.get('start');
+        const end = urlParams.get('end');
+        let currentSkip = 0;
+        const limit = 100;
+
+        document.getElementById('period-text').innerText = `Periodo Seleccionado: ${new Date(start).toLocaleString()} - ${new Date(end).toLocaleString()}`;
+
+        function loadDetails() {
+            const body = document.getElementById('details-body');
+            body.innerHTML = '<tr><td colspan="10" style="text-align:center; padding: 40px;">Recuperando telemetría de piezas...</td></tr>';
+
+            apiClient.fetch(`/api/reports/details?start=${start}&end=${end}&limit=${limit}&skip=${currentSkip}`)
+                .then(res => res.json())
+                .then(data => {
+                    body.innerHTML = '';
+                    if (!data.pieces || data.pieces.length === 0) {
+                        body.innerHTML = '<tr><td colspan="10" style="text-align:center; padding: 40px;">No se encontraron piezas en este rango.</td></tr>';
+                        return;
+                    }
+
+                    data.pieces.forEach(p => {
+                        const row = body.insertRow();
+                        row.innerHTML = `
+                            <td style="color:var(--color-text-muted)">${p.fecha}</td>
+                            <td style="font-weight:600; color:var(--color-accent-gold)">${p.producto}</td>
+                            <td>${p.espesor}</td>
+                            <td>${p.ancho}</td>
+                            <td><b style="color:white; font-size:1rem;">${p.largo}</b></td>
+                            <td>${p.grado}</td>
+                            <td><span class="tag-hum">${p.humedad}</span></td>
+                            <td>${p.borde_lejano}</td>
+                            <td>${p.borde_cercano}</td>
+                            <td>${p.buzon === 31 ? '<span style="color:var(--color-accent-orange)">Rechazo</span>' : (p.buzon != null ? p.buzon : '---')}</td>
+                        `;
+                    });
+
+                    document.getElementById('page-info').innerText = `Página ${Math.floor(currentSkip/limit) + 1} | Piezas ${currentSkip + 1} - ${currentSkip + data.count}`;
+                    document.getElementById('btn-prev').disabled = currentSkip === 0;
+                    document.getElementById('btn-next').disabled = data.count < limit;
+                })
+                .catch(err => {
+                    body.innerHTML = `<tr><td colspan="10" style="color:var(--color-accent-orange); text-align:center;">Error de conexión: ${err}</td></tr>`;
+                });
+        }
+
+        function changePage(dir) {
+            currentSkip += (dir * limit);
+            if (currentSkip < 0) currentSkip = 0;
+            loadDetails();
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        if (start && end) loadDetails();
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+

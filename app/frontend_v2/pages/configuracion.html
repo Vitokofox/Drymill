@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración de Catálogos - DryMill 2.0 V2</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <style>
+        .tabs-header {
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+            border-bottom: 2px solid transparent;
+            padding: 12px 24px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+        .tab-btn.active {
+            color: var(--accent-blue);
+            border-bottom-color: var(--accent-blue);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="layout-wrapper">
+        <div id="main-content">
+            <div class="page-container">
+                <!-- Status Banner for errors -->
+                <div id="status-banner" class="alert-banner" style="display: none;">
+                    <span id="status-banner-text"></span>
+                    <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" onclick="this.parentElement.style.display='none'">X</button>
+                </div>
+
+                <div class="tabs-header">
+                    <button class="tab-btn active" onclick="switchTab('tab-supervisores')">Supervisores</button>
+                    <button class="tab-btn" onclick="switchTab('tab-operadores')">Operadores</button>
+                    <button class="tab-btn" onclick="switchTab('tab-productos')">Productos</button>
+                    <button class="tab-btn" onclick="switchTab('tab-escuadrias')">Escuadrías</button>
+                </div>
+
+                <!-- 1. TABS: SUPERVISORES -->
+                <div id="tab-supervisores" class="tab-content active">
+                    <div class="grid-2col">
+                        <!-- Add Supervisor Form -->
+                        <div class="card">
+                            <div class="card-title">Agregar Supervisor</div>
+                            <form id="form-supervisor">
+                                <div class="form-group" style="margin-bottom: 16px;">
+                                    <label for="sup-nombre">Nombre Completo</label>
+                                    <input type="text" id="sup-nombre" class="form-control" placeholder="Ej: Juan Pérez" required>
+                                </div>
+                                <div style="display: flex; justify-content: flex-end;">
+                                    <button type="submit" class="btn btn-primary">Registrar Supervisor</button>
+                                </div>
+                            </form>
+                        </div>
+                        <!-- Supervisores List -->
+                        <div class="card">
+                            <div class="card-title">Supervisores en PostgreSQL</div>
+                            <div id="sup-loading" class="loader-container">
+                                <div class="loader"></div>
+                                <span>Cargando supervisores...</span>
+                            </div>
+                            <div class="table-responsive" id="sup-table-container" style="display: none;">
+                                <table class="table-v2">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nombre</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sup-table-body">
+                                        <!-- Dynamic list -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. TABS: OPERADORES -->
+                <div id="tab-operadores" class="tab-content">
+                    <div class="grid-2col">
+                        <!-- Add Operador Form -->
+                        <div class="card">
+                            <div class="card-title">Agregar Operador</div>
+                            <form id="form-operador">
+                                <div class="form-group" style="margin-bottom: 16px;">
+                                    <label for="op-nombre">Nombre Completo</label>
+                                    <input type="text" id="op-nombre" class="form-control" placeholder="Ej: Carlos Gómez" required>
+                                </div>
+                                <div style="display: flex; justify-content: flex-end;">
+                                    <button type="submit" class="btn btn-primary">Registrar Operador</button>
+                                </div>
+                            </form>
+                        </div>
+                        <!-- Operadores List -->
+                        <div class="card">
+                            <div class="card-title">Operadores en PostgreSQL</div>
+                            <div id="op-loading" class="loader-container">
+                                <div class="loader"></div>
+                                <span>Cargando operadores...</span>
+                            </div>
+                            <div class="table-responsive" id="op-table-container" style="display: none;">
+                                <table class="table-v2">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nombre</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="op-table-body">
+                                        <!-- Dynamic list -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. TABS: PRODUCTOS -->
+                <div id="tab-productos" class="tab-content">
+                    <div class="grid-2col">
+                        <!-- Add Producto Form -->
+                        <div class="card">
+                            <div class="card-title">Agregar Producto</div>
+                            <form id="form-producto">
+                                <div style="display: flex; flex-direction: column; gap: 16px;">
+                                    <div class="form-group">
+                                        <label for="prod-nombre">Nombre de Producto</label>
+                                        <input type="text" id="prod-nombre" class="form-control" placeholder="Ej: Pino Cepillado 2x4" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="prod-mercado">Mercado</label>
+                                        <input type="text" id="prod-mercado" class="form-control" placeholder="Ej: Exportación, Nacional" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="prod-linea">Línea Compatible</label>
+                                        <select id="prod-linea" class="form-control" required>
+                                            <option value="CEPILLADORA">CEPILLADORA</option>
+                                            <option value="SORTER">SORTER</option>
+                                            <option value="AMBAS">AMBAS</option>
+                                        </select>
+                                    </div>
+                                    <div style="display: flex; justify-content: flex-end;">
+                                        <button type="submit" class="btn btn-primary">Registrar Producto</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <!-- Productos List -->
+                        <div class="card">
+                            <div class="card-title">Productos en PostgreSQL</div>
+                            <div id="prod-loading" class="loader-container">
+                                <div class="loader"></div>
+                                <span>Cargando productos...</span>
+                            </div>
+                            <div class="table-responsive" id="prod-table-container" style="display: none;">
+                                <table class="table-v2">
+                                    <thead>
+                                        <tr>
+                                            <th>Nombre</th>
+                                            <th>Mercado</th>
+                                            <th>Línea</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="prod-table-body">
+                                        <!-- Dynamic list -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. TABS: ESCUADRIAS -->
+                <div id="tab-escuadrias" class="tab-content">
+                    <div class="grid-2col">
+                        <!-- Add Escuadria Form -->
+                        <div class="card">
+                            <div class="card-title">Agregar Escuadría</div>
+                            <form id="form-escuadria">
+                                <div style="display: flex; flex-direction: column; gap: 16px;">
+                                    <div class="form-group">
+                                        <label for="esc-codigo">Código / Formato</label>
+                                        <input type="text" id="esc-codigo" class="form-control" placeholder="Ej: 20x99" required>
+                                    </div>
+                                    <div class="form-grid" style="gap: 12px;">
+                                        <div class="form-group">
+                                            <label for="esc-espesor">Espesor (mm)</label>
+                                            <input type="number" id="esc-espesor" class="form-control" placeholder="Opcional" min="1" step="0.1">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="esc-ancho">Ancho (mm)</label>
+                                            <input type="number" id="esc-ancho" class="form-control" placeholder="Opcional" min="1" step="0.1">
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="esc-potencial">Potencial Exigible (LPM)</label>
+                                        <input type="number" id="esc-potencial" class="form-control" placeholder="Ej: 46" required min="0" step="1">
+                                    </div>
+                                    <div style="display: flex; justify-content: flex-end;">
+                                        <button type="submit" class="btn btn-primary">Registrar Escuadría</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <!-- Escuadrías List -->
+                        <div class="card">
+                            <div class="card-title">Escuadrías en PostgreSQL</div>
+                            <div id="esc-loading" class="loader-container">
+                                <div class="loader"></div>
+                                <span>Cargando escuadrías...</span>
+                            </div>
+                            <div class="table-responsive" id="esc-table-container" style="display: none;">
+                                <table class="table-v2">
+                                    <thead>
+                                        <tr>
+                                            <th>Código</th>
+                                            <th>Espesor (mm)</th>
+                                            <th>Ancho (mm)</th>
+                                            <th>Potencial</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="esc-table-body">
+                                        <!-- Dynamic list -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api-client-v2.js?v=2"></script>
+    <script src="../assets/layout.js?v=2"></script>
+    <script src="../js/configuracion.js?v=2"></script>
+</body>
+</html>

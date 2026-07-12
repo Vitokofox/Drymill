@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>DryMill 2.0 - Estrategia de Cascada</title>
+    <link rel="stylesheet" href="/index.css">
+    <style>
+        .matrix-container {
+            overflow-x: auto;
+            margin-top: 2rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--color-surface);
+        }
+        .cascade-table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--color-text-bright);
+        }
+        .cascade-table th, .cascade-table td {
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(223, 209, 167, 0.2);
+        }
+        .cascade-table th {
+            background-color: var(--color-primary-dark);
+            color: var(--color-accent-gold);
+            font-weight: bold;
+        }
+        .grade-header {
+            background-color: #2D4059;
+            color: white;
+            text-align: left !important;
+            padding-left: 20px !important;
+            font-size: 1.1rem;
+        }
+        .bin-cell {
+            position: relative;
+            background-color: rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        .bin-cell.full {
+            background-color: rgba(234, 118, 0, 0.2); /* Naranja de alerta */
+            border: 2px solid var(--color-accent-orange);
+        }
+        .fill-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 5px;
+            background-color: var(--color-accent-gold);
+            transition: width 0.5s ease;
+        }
+        .full .fill-bar {
+            background-color: var(--color-accent-orange);
+        }
+        .btn-cascade {
+            margin-top: 5px;
+            background-color: var(--color-accent-gold);
+            color: black;
+            border: none;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+            display: none;
+        }
+        .full .btn-cascade {
+            display: inline-block;
+            animation: pulse 1.5s infinite;
+        }
+        .btn-cascade:hover {
+            background-color: white;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .cascade-arrow {
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--color-accent-gold);
+            font-size: 1.5rem;
+            font-weight: bold;
+            z-index: 10;
+        }
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0; top: 0; 
+            width: 100%; height: 100%; 
+            background-color: rgba(0,0,0,0.8);
+        }
+        .modal-content {
+            background-color: var(--color-primary-dark);
+            margin: 15% auto; 
+            padding: 20px; 
+            border: 1px solid var(--color-accent-gold);
+            width: 50%;
+            border-radius: 8px;
+            text-align: center;
+        }
+    </style>
+  <script src="/vendor/left-nav.js"></script>
+  <script src="/api-client.js"></script>
+</head>
+<body style="min-height: 100vh;">
+
+    <!-- Navbar -->
+    <div style="display:flex; justify-content: space-between; padding: 20px; border-bottom: 1px solid var(--color-surface)">
+        <h1>Estrategia de Llenado en Cascada (Integración Tisa)</h1>
+        <div><a href="/" style="color:var(--color-accent-gold); text-decoration:none;">← Volver al Dashboard</a></div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="dashboard-container" style="padding: 20px;">
+        <p style="color:var(--color-text-muted)">
+            Automatización Activa: Cuando un buzón alcanza su capacidad máxima, active la cascada para redirigir la matriz del trimmer en el sistema Tisa, aplicando despunte a un largo inferior o realizando un downgrade de grado automáticamente.
+        </p>
+
+        <div class="matrix-container">
+            <table class="cascade-table" id="matrix-table">
+                <thead>
+                    <tr id="length-headers">
+                        <th style="width: 200px;">GRADO \ LARGO</th>
+                        <!-- Dinámico -->
+                    </tr>
+                </thead>
+                <tbody id="matrix-body">
+                    <!-- Dinámico -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación Tisa -->
+    <div id="tisaModal" class="modal">
+        <div class="modal-content">
+                <h2 style="color: var(--color-accent-gold)">⚠ ACTUALIZANDO REGLA EN TISA ⚠</h2>
+            <p id="modal-text" style="font-size: 1.2rem; margin: 20px 0;"></p>
+            <p style="color: var(--color-accent-red); font-size: 0.9rem">¿Desea inyectar esta modificación permanentemente en el Optimazador de Tisa?</p>
+            <div style="margin-top: 30px;">
+                <button class="btn-primary" style="background-color: #555; margin-right: 15px;" onclick="closeModal()">Cancelar</button>
+                <button class="btn-primary" onclick="executeTisaUpdate()">EJECUTAR ACTUALIZACIÓN</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStatus = {};
+        let currentLengths = [];
+        let currentGrades = [];
+        let pendingCommand = null;
+
+        function loadMatrix() {
+            apiClient.fetch('/api/cascade/matrix')
+                .then(res => res.json())
+                .then(data => {
+                    currentLengths = data.lengths;
+                    currentGrades = data.grades;
+                    currentStatus = data.status;
+                    renderMatrix();
+                });
+        }
+
+        function renderMatrix() {
+            const head = document.getElementById('length-headers');
+            head.innerHTML = '<th style="width: 200px;">GRADO \\ LARGO [mm]</th>';
+            
+            currentLengths.forEach(l => {
+                head.innerHTML += `<th>${l}</th>`;
+            });
+
+            const body = document.getElementById('matrix-body');
+            body.innerHTML = '';
+
+            currentGrades.forEach((g, gIdx) => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td class="grade-header">${g}</td>`;
+                
+                currentLengths.forEach((l, lIdx) => {
+                    let key = `${g}_${l}`;
+                    let cellData = currentStatus[key] || {fill: 0, bin: 'N/A'};
+                    let isFull = cellData.fill >= 100;
+                    
+                    let td = document.createElement('td');
+                    td.className = `bin-cell ${isFull ? 'full' : ''}`;
+                    td.id = `cell-${key}`;
+                    
+                    let nextL = currentLengths[lIdx + 1];
+                    let nextG = currentGrades[gIdx + 1];
+                    
+                    // Determinar hacia donde va la cascada
+                    let targetGrade = g;
+                    let targetLength = nextL;
+                    let actionName = `Despuntar a ${nextL}`;
+
+                    if (!nextL) {
+                        // Si no hay largo menor, cascada al siguiente grado (Largo Maximo)
+                        targetGrade = nextG;
+                        targetLength = currentLengths[0];
+                        actionName = `Bajar a ${targetGrade}`;
+                    }
+
+                    let btnHtml = "";
+                    if (isFull && targetGrade && targetLength) {
+                        btnHtml = `<button class="btn-cascade" onclick="confirmCascade('${g}', ${l}, '${targetGrade}', ${targetLength})">${actionName}</button>`;
+                    }
+
+                    td.innerHTML = `
+                        <div style="font-size: 0.8rem; color: #888">Buzón ${cellData.bin}</div>
+                        <div style="font-size: 1.5rem; font-weight: bold">${cellData.fill}%</div>
+                        ${btnHtml}
+                        <div class="fill-bar" style="width: ${cellData.fill}%"></div>
+                    `;
+                    tr.appendChild(td);
+                });
+
+                body.appendChild(tr);
+            });
+        }
+
+        function confirmCascade(sourceG, sourceL, targetG, targetL) {
+            pendingCommand = {
+                source_grade: sourceG,
+                source_length: sourceL,
+                target_grade: targetG,
+                target_length: targetL
+            };
+            
+            let actionStr = sourceG === targetG 
+                          ? `DESPUNTE a Largo ${targetL}mm` 
+                          : `DOWNGRADE a ${targetG} Largo ${targetL}mm`;
+
+            document.getElementById('modal-text').innerHTML = `
+                El sistema Tisa recortará automáticamente todo sobrante de:<br>
+                <b>${sourceG} - ${sourceL}mm</b><br><br>
+                Aplicando: <strong style="color:var(--color-accent-gold)">${actionStr}</strong>
+            `;
+            document.getElementById('tisaModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('tisaModal').style.display = 'none';
+            pendingCommand = null;
+        }
+
+        function executeTisaUpdate() {
+            if (!pendingCommand) return;
+
+            apiClient.fetch('/api/cascade/trigger', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pendingCommand)
+            })
+            .then(res => res.json())
+            .then(data => {
+                closeModal();
+                alert(data.message); // Notificación de éxito
+                
+                // Efecto visual de que se aplicó (flecha de cascada)
+                let cellId = `cell-${pendingCommand.source_grade}_${pendingCommand.source_length}`;
+                let cell = document.getElementById(cellId);
+                if(cell) {
+                    cell.style.backgroundColor = "transparent";
+                    cell.innerHTML += `<div class="cascade-arrow">➔</div>`;
+                    let btn = cell.querySelector('.btn-cascade');
+                    if(btn) btn.style.display = 'none';
+                }
+            })
+            .catch(err => alert("Error conectando con Tisa: " + err));
+        }
+
+        // Init
+        loadMatrix();
+        // Recargar status cada 10 seg
+        setInterval(loadMatrix, 10000);
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "machine_shares": {
+    "cepilladora": 70,
+    "sorter": 30
+  },
+  "items": [
+    {
+      "id": "program-1",
+      "nombre": "Tramo 1",
+      "inicio": "09:00",
+      "termino": "12:00",
+      "escuadria_cepilladora": "45x120",
+      "escuadria_sorter": "28x90",
+      "activo": true
+    }
+  ],
+  "shift_signature": "2026-06-15_Turno_Program_0800_2000",
+  "shift_date": "2026-06-15",
+  "shift_name": "Turno Program",
+  "updated_at": "2026-06-15T16:20:52.517673"
+}

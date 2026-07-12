@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DryMill 2.0 - Gestión de Programas</title>
+  <link rel="stylesheet" href="/index.css" />
+  <style>
+    /* Estilos personalizados para complementar index.css y mantener diseño premium industrial */
+    :root {
+      --bg-0: #0f0d0b;
+      --bg-1: #1a1612;
+      --panel: rgba(32, 27, 21, 0.7);
+      --panel-2: rgba(44, 38, 29, 0.85);
+      --border: rgba(223, 209, 167, 0.15);
+      --border-hover: rgba(229, 184, 0, 0.35);
+      --text: #f5edd5;
+      --muted: #af9e80;
+      --accent: #e5b800;
+      --accent-glow: rgba(229, 184, 0, 0.15);
+      --accent-2: #f07e00;
+      --ok: #4fd18c;
+      --warn: #f5a623;
+      --bad: #ff5e62;
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 16% 20%, rgba(229, 184, 0, 0.04), transparent 35%),
+        radial-gradient(circle at 84% 8%, rgba(240, 126, 0, 0.05), transparent 30%),
+        linear-gradient(135deg, var(--bg-0), var(--bg-1));
+      color: var(--text);
+    }
+
+    .header {
+      padding: 0.9rem 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(32, 27, 21, 0.96), rgba(15, 13, 11, 0.98));
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+      margin-bottom: 1rem;
+    }
+
+    .header h1 {
+      margin: 0;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-size: 1.15rem;
+      text-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .header-nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .header-nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      border: 1px solid transparent;
+      padding: 0.34rem 0.64rem;
+      border-radius: 8px;
+      text-transform: uppercase;
+      transition: var(--transition);
+    }
+    .header-nav a:hover { color: var(--accent); border-color: var(--border-hover); background: rgba(229, 184, 0, 0.08); }
+
+    .turno-header-info {
+      background: rgba(229, 184, 0, 0.07);
+      border: 1px solid rgba(229, 184, 0, 0.2);
+      border-radius: 12px;
+      padding: 0.8rem 1.2rem;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .turno-header-info h2 {
+      font-size: 1rem;
+      color: var(--accent);
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .turno-header-details {
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .turno-header-details span {
+      margin-right: 1.2rem;
+      color: var(--muted);
+    }
+
+    .turno-header-details strong {
+      color: var(--text);
+    }
+
+    .config-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 1.25rem;
+      align-items: start;
+      position: relative;
+    }
+
+    @media (max-width: 1024px) {
+      .config-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-panel {
+      position: relative;
+      background: linear-gradient(135deg, rgba(105, 97, 88, 0.2), rgba(26, 26, 26, 0.6));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(223, 209, 167, 0.1);
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .form-panel h2 {
+      color: var(--accent);
+      font-size: 1.2rem;
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 0.5rem 0.65rem;
+      transition: var(--transition);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    /* Asegurar estilo uniforme en dropdowns */
+    .field select {
+      background: #ffffff !important;
+      color: #111111 !important;
+      border: 1px solid var(--accent) !important;
+      font-weight: 600;
+    }
+
+    .field select option {
+      background: #ffffff;
+      color: #111111;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .field input:disabled,
+    .field select:disabled,
+    .field textarea:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      background: rgba(0, 0, 0, 0.25) !important;
+      color: var(--muted) !important;
+      border: 1px solid rgba(223, 209, 167, 0.05) !important;
+    }
+
+    .line-section {
+      border: 1px solid rgba(223, 209, 167, 0.08);
+      border-radius: 10px;
+      padding: 0.8rem;
+      margin-bottom: 0.8rem;
+      background: rgba(0, 0, 0, 0.15);
+      transition: var(--transition);
+    }
+
+    .line-section.disabled {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .line-section h3 {
+      font-size: 0.85rem;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+      border-bottom: 1px solid rgba(223, 209, 167, 0.08);
+      padding-bottom: 0.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .escuadria-info {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .escuadria-info span.pot-val {
+      color: var(--accent);
+      font-weight: 700;
+      font-family: monospace;
+    }
+
+    .mix-pct-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .mix-pct-group input {
+      width: 80px;
+      text-align: right;
+    }
+
+    .mix-pct-group span {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .potencial-estimado-box {
+      background: rgba(240, 126, 0, 0.06);
+      border: 1px dashed var(--accent-2);
+      border-radius: 10px;
+      padding: 0.8rem;
+      margin-bottom: 0.8rem;
+      text-align: center;
+      transition: var(--transition);
+    }
+
+    .potencial-estimado-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+      letter-spacing: 0.5px;
+    }
+
+    .potencial-estimado-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent-2);
+      font-family: monospace;
+      text-shadow: 0 0 10px rgba(240, 126, 0, 0.15);
+    }
+
+    .potencial-estimado-disclaimer {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 0.8rem;
+      margin-top: 1rem;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      color: var(--text);
+      background: var(--panel-2);
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(229, 184, 0, 0.05); }
+    .btn.primary { background: linear-gradient(95deg, #e5b800, #f07e00); border-color: #aa8800; color: #000; }
+    .btn.primary:hover { border-color: var(--accent); box-shadow: 0 0 10px rgba(229, 184, 0, 0.35); color: #000; }
+    .btn.secondary { background: rgba(105, 97, 88, 0.2); border-color: rgba(105, 97, 88, 0.4); }
+    .btn.secondary:hover { background: rgba(105, 97, 88, 0.35); }
+    .btn.bad { background: rgba(255, 94, 98, 0.15); border-color: rgba(255, 94, 98, 0.4); color: var(--bad); }
+    .btn.bad:hover { background: rgba(255, 94, 98, 0.25); border-color: var(--bad); color: #fff; }
+
+    /* Active Program Card */
+    .active-program-card {
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(229, 184, 0, 0.06), rgba(20, 18, 16, 0.9));
+      padding: 1.2rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+      position: relative;
+    }
+
+    .active-program-card h2 {
+      font-size: 1.1rem;
+      color: var(--accent);
+      margin-bottom: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .active-program-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+
+    @media (max-width: 600px) {
+      .active-program-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .program-detail-box {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(223, 209, 167, 0.08);
+      border-radius: 8px;
+      padding: 0.7rem;
+    }
+
+    .program-detail-box.cep {
+      border-left: 3px solid var(--accent-2);
+    }
+
+    .program-detail-box.sor {
+      border-left: 3px solid var(--accent);
+    }
+
+    .program-detail-box h3 {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .program-detail-line {
+      font-size: 0.85rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .program-detail-label {
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .active-program-actions {
+      display: flex;
+      gap: 0.8rem;
+      justify-content: flex-end;
+    }
+
+    /* Message Banner */
+    .msg-banner {
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .msg-banner.show {
+      display: flex;
+    }
+
+    .msg-banner.ok {
+      background: rgba(79, 209, 140, 0.12);
+      border: 1px solid rgba(79, 209, 140, 0.4);
+      color: var(--ok);
+    }
+
+    .msg-banner.warn {
+      background: rgba(245, 166, 35, 0.12);
+      border: 1px solid rgba(245, 166, 35, 0.4);
+      color: var(--warn);
+    }
+
+    .msg-banner.bad {
+      background: rgba(255, 94, 98, 0.12);
+      border: 1px solid rgba(255, 94, 98, 0.4);
+      color: var(--bad);
+    }
+
+    /* Blocker Overlay */
+    .blocker-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 13, 11, 0.9);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      border-radius: 20px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+      border: 1px solid rgba(255, 94, 98, 0.2);
+    }
+
+    .blocker-overlay.show {
+      display: flex;
+    }
+
+    .blocker-title {
+      font-size: 1.25rem;
+      color: var(--bad);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .blocker-text {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      max-width: 400px;
+    }
+
+    /* History Table */
+    .table-panel {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      padding: 1.2rem;
+    }
+
+    .table-panel h2 {
+      font-size: 1.1rem;
+      color: var(--color-neutral-beige);
+      margin-bottom: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 400px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid rgba(88, 79, 62, 0.25);
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #1c1813;
+      color: #e5d7ab;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      font-size: 0.72rem;
+      z-index: 2;
+    }
+
+    tr:hover td {
+      background: rgba(229, 184, 0, 0.05);
+    }
+
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 0.12rem 0.55rem;
+      font-size: 0.69rem;
+      font-weight: 700;
+      border: 1px solid;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      text-align: center;
+    }
+
+    .pill.ok { color: var(--ok); border-color: rgba(79, 209, 140, 0.4); background: rgba(79, 209, 140, 0.15); }
+    .pill.warn { color: var(--warn); border-color: rgba(245, 166, 35, 0.4); background: rgba(245, 166, 35, 0.15); }
+    .pill.bad { color: var(--bad); border-color: rgba(255, 94, 98, 0.4); background: rgba(255, 94, 98, 0.15); }
+    .pill.empty { color: var(--muted); border-color: rgba(175, 158, 128, 0.25); background: rgba(175, 158, 128, 0.06); }
+
+    .action-link {
+      border: 1px solid rgba(229, 184, 0, 0.25);
+      color: #dfd1a7;
+      background: rgba(229, 184, 0, 0.08);
+      border-radius: 7px;
+      padding: 0.22rem 0.5rem;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: var(--transition);
+      text-decoration: none;
+      display: inline-block;
+      font-weight: 600;
+    }
+    .action-link:hover { border-color: var(--accent); color: var(--accent); background: rgba(229, 184, 0, 0.15); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cabecera principal -->
+  <div class="header">
+    <h1>DryMill 2.0 - Gestión de Programas</h1>
+    <div class="header-nav">
+      <a href="/turnos_tablero.html">Historial Turnos</a>
+      <a href="/configuracion.html">Configuración</a>
+    </div>
+  </div>
+
+  <div class="dashboard-container">
+    <!-- Indicador de Turno Activo actual -->
+    <div id="turnoHeaderInfo" class="turno-header-info" style="display: none;">
+      <h2>Turno Activo: <strong id="turnoLabel">-</strong></h2>
+      <div class="turno-header-details">
+        <span>Fecha: <strong id="turnoFecha">-</strong></span>
+        <span>Inicio: <strong id="turnoInicio">-</strong></span>
+        <span>Fin: <strong id="turnoFin">-</strong></span>
+      </div>
+    </div>
+
+    <!-- Banner principal para mensajes de error y éxito -->
+    <div id="mainBanner" class="msg-banner"></div>
+
+    <!-- Layout principal en cuadrícula responsiva -->
+    <div class="config-layout">
+      
+      <!-- Blocker overlay cuando no hay turno activo -->
+      <div id="blockerOverlay" class="blocker-overlay">
+        <h2 class="blocker-title">No hay turno activo</h2>
+        <p class="blocker-text">Para gestionar programas de producción, primero debe crear o activar un turno de trabajo.</p>
+        <a href="/turnos_tablero.html" class="btn primary">Ir a Historial y Control de Turnos</a>
+      </div>
+
+      <!-- Panel Izquierdo: Formulario de Programación -->
+      <div class="form-panel">
+        <h2>Programar Producción</h2>
+        <p style="color: var(--muted); font-size: 0.8rem; margin-bottom: 1.2rem;">Configure un programa de mezcla o de línea única para el turno en curso.</p>
+        
+        <form id="formPrograma" onsubmit="event.preventDefault();">
+          
+          <div class="field">
+            <label for="fTipoPrograma">Tipo de Programa</label>
+            <select id="fTipoPrograma" class="control">
+              <option value="UNICO">UNICO (Línea Única)</option>
+              <option value="MIX">MIX (Mezcla de Líneas)</option>
+            </select>
+          </div>
+
+          <div class="field" id="divLineaUnica">
+            <label for="fLineaUnica">Línea Única Activa</label>
+            <select id="fLineaUnica" class="control">
+              <option value="CEPILLADORA">CEPILLADORA</option>
+              <option value="SORTER">SORTER</option>
+            </select>
+          </div>
+
+          <!-- Sección Cepilladora -->
+          <div class="line-section" id="sectionCepilladora">
+            <h3>Línea Cepilladora</h3>
+            <div class="field">
+              <label for="fProductoCepilladora">Producto</label>
+              <select id="fProductoCepilladora" class="control"></select>
+            </div>
+            <div class="field">
+              <label for="fEscuadriaCepilladora">Escuadría</label>
+              <select id="fEscuadriaCepilladora" class="control"></select>
+              <div class="escuadria-info">
+                <span>Potencial escuadría:</span>
+                <span class="pot-val" id="potCepVal">-- LPM</span>
+              </div>
+            </div>
+            <div class="field" id="divMixCepPct">
+              <label for="fMixCepPct">Porcentaje Mix (%)</label>
+              <div class="mix-pct-group">
+                <input type="number" id="fMixCepPct" class="control" min="0" max="100" step="1" />
+                <span>%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sección Sorter -->
+          <div class="line-section" id="sectionSorter">
+            <h3>Línea Sorter</h3>
+            <div class="field">
+              <label for="fProductoSorter">Producto</label>
+              <select id="fProductoSorter" class="control"></select>
+            </div>
+            <div class="field">
+              <label for="fEscuadriaSorter">Escuadría</label>
+              <select id="fEscuadriaSorter" class="control"></select>
+              <div class="escuadria-info">
+                <span>Potencial escuadría:</span>
+                <span class="pot-val" id="potSorVal">-- LPM</span>
+              </div>
+            </div>
+            <div class="field" id="divMixSorPct">
+              <label for="fMixSorPct">Porcentaje Mix (%)</label>
+              <div class="mix-pct-group">
+                <input type="number" id="fMixSorPct" class="control" min="0" max="100" step="1" />
+                <span>%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mensaje visual de error de suma de mix -->
+          <div id="mixErrorMsg" style="color: var(--bad); font-size: 0.78rem; margin: -0.2rem 0 0.8rem 0.2rem; font-weight: 600; display: none;">
+            ⚠️ La suma de porcentajes debe ser exactamente 100% (Actual: <span id="mixActualSum">0</span>%).
+          </div>
+
+          <!-- Potencial Estimado (referencial) -->
+          <div class="potencial-estimado-box" id="divPotEstimado">
+            <div class="potencial-estimado-title">Potencial Referencial Estimado</div>
+            <div class="potencial-estimado-value" id="potEstimadoVal">0.00 LPM</div>
+            <div class="potencial-estimado-disclaimer">Estimación lineal preliminar. El potencial real es calculado por el servidor.</div>
+          </div>
+
+          <!-- Programación de horas -->
+          <div class="field-row">
+            <div class="field">
+              <label for="fHoraInicio">Hora Inicio</label>
+              <input type="datetime-local" id="fHoraInicio" class="control" required />
+            </div>
+            <div class="field">
+              <label for="fHoraFin">Hora Fin (Opcional)</label>
+              <input type="datetime-local" id="fHoraFin" class="control" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="fObservaciones">Observaciones</label>
+            <textarea id="fObservaciones" class="control" rows="2" placeholder="Ingrese comentarios operacionales..."></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn primary" id="btnSubmitProgram">Crear programa</button>
+            <button type="button" class="btn secondary" id="btnCancelEdit" style="display: none;">Cancelar Edición</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Panel Derecho: Programa Activo actual e Historial de programas -->
+      <div>
+        <!-- Tarjeta destacada de Programa Activo -->
+        <div id="activeProgramCard" class="active-program-card">
+          <!-- Dinámicamente poblado -->
+        </div>
+
+        <!-- Tabla de Historial de Programas -->
+        <div class="table-panel">
+          <h2>Historial de Programas del Turno</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 5%">Orden</th>
+                  <th style="width: 10%">Tipo</th>
+                  <th>Cepilladora (Producto / Escuadría)</th>
+                  <th>Sorter (Producto / Escuadría)</th>
+                  <th style="width: 10%">Potencial (LPM)</th>
+                  <th>Hora Inicio</th>
+                  <th>Hora Fin</th>
+                  <th style="width: 10%">Estado</th>
+                  <th style="width: 10%">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="historyTbody">
+                <!-- Dinámicamente poblado -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Cliente API de DryMill -->
+  <script src="/api-client.js"></script>
+  <!-- Barra de navegación lateral dinámica -->
+  <script src="/vendor/left-nav.js"></script>
+
+  <script>
+    // Variables de estado global
+    const catalogos = {
+      productosCep: [],
+      productosSor: [],
+      escuadrias: []
+    };
+    let activeShift = null;
+    let editingProgId = null;
+
+    // Inicialización al cargar el DOM
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 1. Cargar catálogos iniciales
+      await loadCatalogs();
+      // 2. Cargar estado del turno activo y programas
+      await loadActiveShiftAndState();
+      
+      // Enlazar eventos dinámicos del formulario
+      document.getElementById('fTipoPrograma').addEventListener('change', () => {
+        handleTipoChange();
+        updateEstimatedPotential();
+        validatePercentages();
+      });
+      document.getElementById('fLineaUnica').addEventListener('change', () => {
+        handleLineaUnicaChange();
+        updateEstimatedPotential();
+      });
+      document.getElementById('fEscuadriaCepilladora').addEventListener('change', (e) => {
+        const esc = catalogos.escuadrias.find(x => x.id_escuadria === e.target.value);
+        document.getElementById('potCepVal').textContent = esc ? `${esc.potencial_lpm} LPM` : '-- LPM';
+        updateEstimatedPotential();
+      });
+      document.getElementById('fEscuadriaSorter').addEventListener('change', (e) => {
+        const esc = catalogos.escuadrias.find(x => x.id_escuadria === e.target.value);
+        document.getElementById('potSorVal').textContent = esc ? `${esc.potencial_lpm} LPM` : '-- LPM';
+        updateEstimatedPotential();
+      });
+      document.getElementById('fMixCepPct').addEventListener('input', () => {
+        updateEstimatedPotential();
+        validatePercentages();
+      });
+      document.getElementById('fMixSorPct').addEventListener('input', () => {
+        updateEstimatedPotential();
+        validatePercentages();
+      });
+      
+      // Botón de guardado y cancelación
+      document.getElementById('btnSubmitProgram').addEventListener('click', saveProgramFromForm);
+      document.getElementById('btnCancelEdit').addEventListener('click', resetForm);
+    });
+
+    // Carga los catálogos de productos y escuadrías desde PostgreSQL usando el apiClient
+    async function loadCatalogs() {
+      try {
+        const [prodCep, prodSor, escuadrias] = await Promise.all([
+          window.apiClient.getProductos('CEPILLADORA'),
+          window.apiClient.getProductos('SORTER'),
+          window.apiClient.getEscuadrias()
+        ]);
+        
+        catalogos.productosCep = prodCep || [];
+        catalogos.productosSor = prodSor || [];
+        catalogos.escuadrias = escuadrias || [];
+        
+        populateSelect('fProductoCepilladora', catalogos.productosCep, 'id_producto', p => `${p.nombre} [${p.mercado}]`);
+        populateSelect('fProductoSorter', catalogos.productosSor, 'id_producto', p => `${p.nombre} [${p.mercado}]`);
+        populateSelect('fEscuadriaCepilladora', catalogos.escuadrias, 'id_escuadria', e => `${e.codigo} (${parseFloat(e.potencial_lpm).toFixed(0)} LPM)`);
+        populateSelect('fEscuadriaSorter', catalogos.escuadrias, 'id_escuadria', e => `${e.codigo} (${parseFloat(e.potencial_lpm).toFixed(0)} LPM)`);
+        
+        // If any catalog is empty, show warning banner
+        if (catalogos.productosCep.length === 0 || catalogos.productosSor.length === 0 || catalogos.escuadrias.length === 0) {
+          showBanner('No se encontraron datos de configuración. Revise productos y escuadrías.', 'warn');
+        }
+      } catch (err) {
+        console.warn(err);
+        showBanner('Error al cargar catálogos de configuración: ' + err.message, 'bad');
+      }
+    }
+
+    // Puebla un elemento select HTML con los ítems proporcionados
+    function populateSelect(selectId, items, valueKey, labelFn) {
+      const select = document.getElementById(selectId);
+      // First option placeholder
+      select.innerHTML = '<option value="">Seleccione...</option>';
+      items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item[valueKey];
+        opt.textContent = labelFn(item);
+        select.appendChild(opt);
+      });
+    }
+
+    // Carga la información del turno activo y bloquea la UI si no hay ninguno
+    async function loadActiveShiftAndState() {
+      try {
+        const res = await window.apiClient.getTurnoActual();
+        const activeShiftObj = (res && res.status === 'ok' && res.shift && res.shift.estado === 'ACTIVO') ? res.shift : null;
+        
+        if (!activeShiftObj) {
+          activeShift = null;
+          document.getElementById('blockerOverlay').classList.add('show');
+          document.getElementById('btnSubmitProgram').disabled = true;
+          document.getElementById('turnoHeaderInfo').style.display = 'none';
+          renderActiveProgram(null);
+          renderHistoryTable([]);
+          return;
+        }
+        
+        activeShift = activeShiftObj;
+        document.getElementById('blockerOverlay').classList.remove('show');
+        document.getElementById('btnSubmitProgram').disabled = false;
+        
+        // Mostrar cabecera del turno
+        document.getElementById('turnoHeaderInfo').style.display = 'flex';
+        document.getElementById('turnoLabel').textContent = `${activeShift.turno} (${activeShift.jornada})`;
+        document.getElementById('turnoFecha').textContent = activeShift.fecha_turno ? activeShift.fecha_turno.slice(0, 10) : '';
+        document.getElementById('turnoInicio').textContent = activeShift.hora_inicio ? formatLocalDate(activeShift.hora_inicio) : '';
+        document.getElementById('turnoFin').textContent = activeShift.hora_fin ? formatLocalDate(activeShift.hora_fin) : '';
+        
+        // Precargar la hora de inicio del formulario con la hora actual o la del turno si es posterior
+        const now = new Date();
+        const shiftStart = new Date(activeShift.hora_inicio);
+        const initialDate = now > shiftStart ? now : shiftStart;
+        document.getElementById('fHoraInicio').value = toLocalDatetimeString(initialDate);
+        
+        // Manejar visualización inicial de campos por Tipo UNICO
+        handleTipoChange();
+        
+        // Refrescar programas activos e historial del turno
+        await refreshAll();
+        
+      } catch (err) {
+        showBanner('Error al obtener el estado del turno actual: ' + err.message, 'bad');
+      }
+    }
+
+    // Refresca el programa activo y el historial del turno en las vistas
+    async function refreshAll() {
+      if (!activeShift) return;
+      
+      try {
+        const [progActualRes, listRes] = await Promise.all([
+          window.apiClient.getProgramaActual(),
+          window.apiClient.getProgramasTurno(activeShift.id_turno)
+        ]);
+        
+        const progActual = (progActualRes && progActualRes.status === 'ok') ? progActualRes.program : null;
+        const historyList = (listRes && listRes.status === 'ok') ? listRes.programas : [];
+        
+        renderActiveProgram(progActual);
+        renderHistoryTable(historyList);
+        
+      } catch (err) {
+        showBanner('Error al refrescar programas: ' + err.message, 'bad');
+      }
+    }
+
+    // Maneja el comportamiento visual de los inputs cuando cambia el tipo de programa
+    function handleTipoChange() {
+      const tipo = document.getElementById('fTipoPrograma').value;
+      if (tipo === 'UNICO') {
+        document.getElementById('divLineaUnica').style.display = 'block';
+        document.getElementById('divMixCepPct').style.display = 'none';
+        document.getElementById('divMixSorPct').style.display = 'none';
+        
+        document.getElementById('fMixCepPct').disabled = true;
+        document.getElementById('fMixSorPct').disabled = true;
+        document.getElementById('fMixCepPct').value = '';
+        document.getElementById('fMixSorPct').value = '';
+        
+        handleLineaUnicaChange();
+      } else {
+        // MIX
+        document.getElementById('divLineaUnica').style.display = 'none';
+        document.getElementById('divMixCepPct').style.display = 'block';
+        document.getElementById('divMixSorPct').style.display = 'block';
+        
+        enableSection('Cepilladora', true);
+        enableSection('Sorter', true);
+        
+        document.getElementById('fMixCepPct').disabled = false;
+        document.getElementById('fMixSorPct').disabled = false;
+        
+        // Valores por defecto sugeridos
+        if (!document.getElementById('fMixCepPct').value) document.getElementById('fMixCepPct').value = '50';
+        if (!document.getElementById('fMixSorPct').value) document.getElementById('fMixSorPct').value = '50';
+      }
+    }
+
+    // Maneja el comportamiento visual al cambiar la línea única en modo UNICO
+    function handleLineaUnicaChange() {
+      const linea = document.getElementById('fLineaUnica').value;
+      if (linea === 'CEPILLADORA') {
+        enableSection('Cepilladora', true);
+        enableSection('Sorter', false);
+      } else {
+        // SORTER
+        enableSection('Sorter', true);
+        enableSection('Cepilladora', false);
+      }
+    }
+
+    // Habilita o deshabilita inputs correspondientes a una línea de producción
+    function enableSection(lineName, isEnabled) {
+      const section = document.getElementById(`section${lineName}`);
+      const prodSelect = document.getElementById(`fProducto${lineName}`);
+      const escSelect = document.getElementById(`fEscuadria${lineName}`);
+      
+      if (isEnabled) {
+        section.classList.remove('disabled');
+        prodSelect.disabled = false;
+        escSelect.disabled = false;
+      } else {
+        section.classList.add('disabled');
+        prodSelect.disabled = true;
+        escSelect.disabled = true;
+        prodSelect.value = '';
+        escSelect.value = '';
+        document.getElementById(`pot${lineName.substring(0, 3)}Val`).textContent = '-- LPM';
+      }
+    }
+
+    // Valida que la suma de los porcentajes sea exactamente 100% en modo MIX
+    function validatePercentages() {
+      const tipo = document.getElementById('fTipoPrograma').value;
+      const errorMsg = document.getElementById('mixErrorMsg');
+      
+      if (tipo !== 'MIX') {
+        errorMsg.style.display = 'none';
+        return true;
+      }
+      
+      const cepPct = parseFloat(document.getElementById('fMixCepPct').value) || 0;
+      const sorPct = parseFloat(document.getElementById('fMixSorPct').value) || 0;
+      const sum = cepPct + sorPct;
+      
+      if (sum !== 100) {
+        document.getElementById('mixActualSum').textContent = sum;
+        errorMsg.style.display = 'block';
+        return false;
+      } else {
+        errorMsg.style.display = 'none';
+        return true;
+      }
+    }
+
+    // Calcula de forma referencial el potencial LPM estimado en el cliente
+    function updateEstimatedPotential() {
+      const tipo = document.getElementById('fTipoPrograma').value;
+      let estimated = 0;
+      
+      const cepEscId = document.getElementById('fEscuadriaCepilladora').value;
+      const sorEscId = document.getElementById('fEscuadriaSorter').value;
+      
+      const cepEsc = catalogos.escuadrias.find(e => e.id_escuadria === cepEscId);
+      const sorEsc = catalogos.escuadrias.find(e => e.id_escuadria === sorEscId);
+      
+      const cepPot = cepEsc ? parseFloat(cepEsc.potencial_lpm || 0) : 0;
+      const sorPot = sorEsc ? parseFloat(sorEsc.potencial_lpm || 0) : 0;
+
+      if (tipo === 'UNICO') {
+        const linea = document.getElementById('fLineaUnica').value;
+        estimated = (linea === 'CEPILLADORA') ? cepPot : sorPot;
+      } else {
+        // MIX
+        const cepPct = parseFloat(document.getElementById('fMixCepPct').value) || 0;
+        const sorPct = parseFloat(document.getElementById('fMixSorPct').value) || 0;
+        estimated = (cepPot * cepPct / 100) + (sorPot * sorPct / 100);
+      }
+      
+      document.getElementById('potEstimadoVal').textContent = estimated.toFixed(2) + ' LPM';
+    }
+
+    // Guarda el programa enviando el payload al endpoint correspondiente en PostgreSQL
+    async function saveProgramFromForm() {
+      if (!activeShift) {
+        // Verificar que exista un turno activo antes de guardar el programa
+        // Si no hay turno activo, informar al usuario
+
+        showBanner('No hay turno activo. Primero debe crear o activar un turno.', 'bad');
+        return;
+      }
+      
+      const userStartVal = document.getElementById('fHoraInicio').value;
+      if (!userStartVal) {
+        showBanner('Debe ingresar la hora de inicio.', 'bad');
+        return;
+      }
+      
+      const userStart = new Date(userStartVal);
+      const shiftStart = new Date(activeShift.hora_inicio);
+      const shiftEnd = new Date(activeShift.hora_fin);
+      
+      // Validación de horas límites del turno
+      if (userStart < shiftStart) {
+        showBanner(`La hora de inicio no puede ser menor que la del turno activo (${formatLocalDate(shiftStart)}).`, 'bad');
+        return;
+      }
+      
+      const userEndVal = document.getElementById('fHoraFin').value;
+      const userEnd = userEndVal ? new Date(userEndVal) : null;
+      
+      if (userEnd) {
+        if (userEnd > shiftEnd) {
+          showBanner(`La hora de término no puede ser mayor que la del turno activo (${formatLocalDate(shiftEnd)}).`, 'bad');
+          return;
+        }
+        if (userEnd <= userStart) {
+          showBanner('La hora de término debe ser posterior a la hora de inicio.', 'bad');
+          return;
+        }
+      }
+
+      const tipo = document.getElementById('fTipoPrograma').value;
+      const payload = {
+        tipo: tipo,
+        observaciones: document.getElementById('fObservaciones').value || null,
+        hora_inicio: userStart.toISOString(),
+        hora_fin: userEnd ? userEnd.toISOString() : null,
+        estado: 'ACTIVO',
+        creado_por: 'frontend' // Indica que el registro fue creado desde el frontend
+      };
+
+      if (tipo === 'UNICO') {
+        const linea = document.getElementById('fLineaUnica').value;
+        if (linea === 'CEPILLADORA') {
+          payload.id_producto_cepilladora = document.getElementById('fProductoCepilladora').value || null;
+          payload.id_escuadria_cepilladora = document.getElementById('fEscuadriaCepilladora').value || null;
+          payload.id_producto_sorter = null;
+          payload.id_escuadria_sorter = null;
+          
+          if (!payload.id_producto_cepilladora || !payload.id_escuadria_cepilladora) {
+            showBanner('Debe seleccionar producto y escuadría para la Cepilladora.', 'bad');
+            return;
+          }
+        } else {
+          // SORTER
+          payload.id_producto_cepilladora = null;
+          payload.id_escuadria_cepilladora = null;
+          payload.id_producto_sorter = document.getElementById('fProductoSorter').value || null;
+          payload.id_escuadria_sorter = document.getElementById('fEscuadriaSorter').value || null;
+          
+          if (!payload.id_producto_sorter || !payload.id_escuadria_sorter) {
+            showBanner('Debe seleccionar producto y escuadría para el Sorter.', 'bad');
+            return;
+          }
+        }
+        payload.mix_cepilladora_pct = null;
+        payload.mix_sorter_pct = null;
+      } else {
+        // MIX
+        payload.id_producto_cepilladora = document.getElementById('fProductoCepilladora').value || null;
+        payload.id_escuadria_cepilladora = document.getElementById('fEscuadriaCepilladora').value || null;
+        payload.id_producto_sorter = document.getElementById('fProductoSorter').value || null;
+        payload.id_escuadria_sorter = document.getElementById('fEscuadriaSorter').value || null;
+        
+        payload.mix_cepilladora_pct = parseFloat(document.getElementById('fMixCepPct').value);
+        payload.mix_sorter_pct = parseFloat(document.getElementById('fMixSorPct').value);
+        
+        if (!payload.id_producto_cepilladora || !payload.id_escuadria_cepilladora || !payload.id_producto_sorter || !payload.id_escuadria_sorter) {
+          showBanner('Debe seleccionar producto y escuadría para ambas líneas en modo MIX.', 'bad');
+          return;
+        }
+        
+        if (isNaN(payload.mix_cepilladora_pct) || isNaN(payload.mix_sorter_pct)) {
+          showBanner('Debe ingresar porcentajes de mezcla válidos.', 'bad');
+          return;
+        }
+        
+        if (!validatePercentages()) {
+          showBanner('La suma de los porcentajes de mezcla debe ser exactamente 100%.', 'bad');
+          return;
+        }
+      }
+
+      const btn = document.getElementById('btnSubmitProgram');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+      
+      try {
+        let res;
+        if (editingProgId) {
+          res = await window.apiClient.updatePrograma(editingProgId, payload);
+        } else {
+          res = await window.apiClient.createPrograma(activeShift.id_turno, payload);
+        }
+        
+        if (res && res.status === 'ok') {
+          showBanner(editingProgId ? 'Programa actualizado exitosamente.' : 'Programa creado exitosamente.', 'ok');
+          await refreshAll();
+          resetForm();
+        } else {
+          showBanner(res.message || 'Error al registrar el programa.', 'bad');
+        }
+      } catch (err) {
+        showBanner('Error al guardar el programa: ' + err.message, 'bad');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    // Cierra el programa activo registrando la hora de término real
+    async function closeProgram(idPrograma) {
+      if (!confirm('¿Está seguro de que desea cerrar este programa de producción?')) {
+        return;
+      }
+      
+      try {
+        const payload = {
+          hora_fin: new Date().toISOString()
+        };
+        const res = await window.apiClient.closePrograma(idPrograma, payload);
+        if (res && res.status === 'ok') {
+          showBanner('Programa cerrado correctamente.', 'ok');
+          await refreshAll();
+          resetForm();
+        } else {
+          showBanner(res.message || 'Error al cerrar el programa.', 'bad');
+        }
+      } catch (err) {
+        showBanner('Error al cerrar el programa: ' + err.message, 'bad');
+      }
+    }
+
+    // Carga un programa seleccionado en el formulario para su edición
+    function editProgram(prog) {
+      editingProgId = prog.id_programa;
+      
+      document.getElementById('fTipoPrograma').value = prog.tipo;
+      handleTipoChange();
+      
+      if (prog.tipo === 'UNICO') {
+        const hasCep = !!prog.id_escuadria_cepilladora;
+        const linea = hasCep ? 'CEPILLADORA' : 'SORTER';
+        document.getElementById('fLineaUnica').value = linea;
+        handleLineaUnicaChange();
+        
+        if (linea === 'CEPILLADORA') {
+          document.getElementById('fProductoCepilladora').value = prog.id_producto_cepilladora || '';
+          document.getElementById('fEscuadriaCepilladora').value = prog.id_escuadria_cepilladora || '';
+          
+          const esc = catalogos.escuadrias.find(x => x.id_escuadria === prog.id_escuadria_cepilladora);
+          document.getElementById('potCepVal').textContent = esc ? `${esc.potencial_lpm} LPM` : '-- LPM';
+        } else {
+          document.getElementById('fProductoSorter').value = prog.id_producto_sorter || '';
+          document.getElementById('fEscuadriaSorter').value = prog.id_escuadria_sorter || '';
+          
+          const esc = catalogos.escuadrias.find(x => x.id_escuadria === prog.id_escuadria_sorter);
+          document.getElementById('potSorVal').textContent = esc ? `${esc.potencial_lpm} LPM` : '-- LPM';
+        }
+      } else {
+        // MIX
+        document.getElementById('fProductoCepilladora').value = prog.id_producto_cepilladora || '';
+        document.getElementById('fEscuadriaCepilladora').value = prog.id_escuadria_cepilladora || '';
+        document.getElementById('fProductoSorter').value = prog.id_producto_sorter || '';
+        document.getElementById('fEscuadriaSorter').value = prog.id_escuadria_sorter || '';
+        
+        document.getElementById('fMixCepPct').value = prog.mix_cepilladora_pct || '';
+        document.getElementById('fMixSorPct').value = prog.mix_sorter_pct || '';
+        
+        const escCep = catalogos.escuadrias.find(x => x.id_escuadria === prog.id_escuadria_cepilladora);
+        document.getElementById('potCepVal').textContent = escCep ? `${escCep.potencial_lpm} LPM` : '-- LPM';
+        
+        const escSor = catalogos.escuadrias.find(x => x.id_escuadria === prog.id_escuadria_sorter);
+        document.getElementById('potSorVal').textContent = escSor ? `${escSor.potencial_lpm} LPM` : '-- LPM';
+      }
+      
+      document.getElementById('fHoraInicio').value = toLocalDatetimeString(prog.hora_inicio);
+      document.getElementById('fHoraFin').value = prog.hora_fin ? toLocalDatetimeString(prog.hora_fin) : '';
+      document.getElementById('fObservaciones').value = prog.observaciones || '';
+      
+      document.getElementById('btnSubmitProgram').textContent = 'Actualizar programa';
+      document.getElementById('btnCancelEdit').style.display = 'inline-flex';
+      
+      updateEstimatedPotential();
+      validatePercentages();
+      
+      document.getElementById('formPrograma').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Resetea el formulario de programa a su estado inicial
+    function resetForm() {
+      editingProgId = null;
+      document.getElementById('formPrograma').reset();
+      
+      document.getElementById('fTipoPrograma').value = 'UNICO';
+      handleTipoChange();
+      
+      const now = new Date();
+      const shiftStart = activeShift ? new Date(activeShift.hora_inicio) : now;
+      const initialDate = now > shiftStart ? now : shiftStart;
+      document.getElementById('fHoraInicio').value = toLocalDatetimeString(initialDate);
+      document.getElementById('fHoraFin').value = '';
+      
+      document.getElementById('potCepVal').textContent = '-- LPM';
+      document.getElementById('potSorVal').textContent = '-- LPM';
+      
+      document.getElementById('btnSubmitProgram').textContent = 'Crear programa';
+      document.getElementById('btnCancelEdit').style.display = 'none';
+      
+      updateEstimatedPotential();
+      validatePercentages();
+    }
+
+    // Renderiza la tarjeta destacada con los datos del programa activo actual
+    function renderActiveProgram(prog) {
+      const card = document.getElementById('activeProgramCard');
+      if (!prog) {
+        card.innerHTML = `
+          <div style="text-align: center; padding: 1.5rem 1rem; color: var(--muted);">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:0.5rem; opacity:0.5; display:inline-block;">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <p style="font-weight: 600; margin-bottom: 0.25rem;">Sin programa activo</p>
+            <p style="font-size: 0.75rem;">Registre un programa en el formulario para iniciar la producción del turno.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const typeBadge = prog.tipo === 'MIX' ? '<span class="pill warn">MIX</span>' : '<span class="pill ok">UNICO</span>';
+      const startStr = formatLocalDate(prog.hora_inicio);
+      const potVal = prog.potencial_lpm != null ? parseFloat(prog.potencial_lpm).toFixed(2) : '0.00';
+      
+      let cepHtml = '<div style="color: var(--muted); font-size: 0.75rem;">Sin asignar</div>';
+      if (prog.escuadria_cepilladora || prog.producto_cepilladora) {
+        cepHtml = `
+          <div class="program-detail-line"><strong>${prog.producto_cepilladora || 'N/A'}</strong></div>
+          <div class="program-detail-line">${prog.escuadria_cepilladora || 'N/A'}</div>
+          ${prog.tipo === 'MIX' ? `<div class="program-detail-label">Mix: <strong>${prog.mix_cepilladora_pct || 0}%</strong></div>` : ''}
+        `;
+      }
+      
+      let sorHtml = '<div style="color: var(--muted); font-size: 0.75rem;">Sin asignar</div>';
+      if (prog.escuadria_sorter || prog.producto_sorter) {
+        sorHtml = `
+          <div class="program-detail-line"><strong>${prog.producto_sorter || 'N/A'}</strong></div>
+          <div class="program-detail-line">${prog.escuadria_sorter || 'N/A'}</div>
+          ${prog.tipo === 'MIX' ? `<div class="program-detail-label">Mix: <strong>${prog.mix_sorter_pct || 0}%</strong></div>` : ''}
+        `;
+      }
+
+      card.innerHTML = `
+        <h2>
+          <span>Programa Activo</span>
+          ${typeBadge}
+        </h2>
+        <div class="active-program-grid">
+          <div class="program-detail-box cep">
+            <h3>Cepilladora</h3>
+            ${cepHtml}
+          </div>
+          <div class="program-detail-box sor">
+            <h3>Sorter</h3>
+            ${sorHtml}
+          </div>
+        </div>
+        <div style="margin-bottom: 1rem; font-size: 0.85rem; border-top: 1px solid rgba(223,209,167,0.08); padding-top: 0.8rem;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+            <span style="color: var(--muted);">Hora Inicio:</span>
+            <strong>${startStr}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+            <span style="color: var(--muted);">Potencial Confirmado:</span>
+            <strong style="color: var(--accent); font-family: monospace;">${potVal} LPM</strong>
+          </div>
+          ${prog.observaciones ? `
+          <div style="margin-top: 0.5rem; background: rgba(0,0,0,0.15); padding: 0.5rem; border-radius: 6px; font-style: italic;">
+            <span style="color: var(--muted); font-size: 0.72rem; display: block; text-transform: uppercase;">Observaciones:</span>
+            ${prog.observaciones}
+          </div>
+          ` : ''}
+        </div>
+        <div class="active-program-actions">
+          <button type="button" class="btn secondary" id="btnEditActive">Editar</button>
+          <button type="button" class="btn bad" id="btnCloseActive">Cerrar Programa</button>
+        </div>
+      `;
+
+      document.getElementById('btnEditActive').addEventListener('click', () => editProgram(prog));
+      document.getElementById('btnCloseActive').addEventListener('click', () => closeProgram(prog.id_programa));
+    }
+
+    // Renderiza la tabla de historial de programas
+    function renderHistoryTable(programas) {
+      const tbody = document.getElementById('historyTbody');
+      tbody.innerHTML = '';
+      
+      if (!programas || programas.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" style="text-align: center; color: var(--muted); padding: 1.5rem;">
+              No hay programas registrados en este turno.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+      
+      programas.forEach(p => {
+        const tr = document.createElement('tr');
+        
+        let statusPill = '';
+        if (p.estado === 'ACTIVO') statusPill = '<span class="pill ok">ACTIVO</span>';
+        else if (p.estado === 'CERRADO') statusPill = '<span class="pill empty">CERRADO</span>';
+        else if (p.estado === 'BORRADOR') statusPill = '<span class="pill warn">BORRADOR</span>';
+        else statusPill = `<span class="pill empty">${p.estado}</span>`;
+        
+        let cepLabel = '-';
+        if (p.escuadria_cepilladora) {
+          cepLabel = `${p.producto_cepilladora || ''} (${p.escuadria_cepilladora})`;
+          if (p.tipo === 'MIX' && p.mix_cepilladora_pct != null) {
+            cepLabel += ` · <strong>${p.mix_cepilladora_pct}%</strong>`;
+          }
+        }
+        
+        let sorLabel = '-';
+        if (p.escuadria_sorter) {
+          sorLabel = `${p.producto_sorter || ''} (${p.escuadria_sorter})`;
+          if (p.tipo === 'MIX' && p.mix_sorter_pct != null) {
+            sorLabel += ` · <strong>${p.mix_sorter_pct}%</strong>`;
+          }
+        }
+        
+        const startStr = formatLocalDate(p.hora_inicio);
+        const endStr = p.hora_fin ? formatLocalDate(p.hora_fin) : '-';
+        const potVal = p.potencial_lpm != null ? parseFloat(p.potencial_lpm).toFixed(1) : '0.0';
+        
+        tr.innerHTML = `
+          <td><strong>#${p.orden_programa || '-'}</strong></td>
+          <td><span class="pill ${p.tipo === 'MIX' ? 'warn' : 'ok'}">${p.tipo}</span></td>
+          <td>${cepLabel}</td>
+          <td>${sorLabel}</td>
+          <td style="font-family: monospace; text-align: right; padding-right: 1.5rem;">${potVal}</td>
+          <td>${startStr}</td>
+          <td>${endStr}</td>
+          <td>${statusPill}</td>
+          <td>
+            <button class="action-link btn-edit-row" data-id="${p.id_programa}">Editar</button>
+          </td>
+        `;
+        
+        tr.querySelector('.btn-edit-row').addEventListener('click', () => editProgram(p));
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Muestra un banner visual superior con mensajes
+    function showBanner(text, type = 'info') {
+      const banner = document.getElementById('mainBanner');
+      banner.className = `msg-banner show ${type}`;
+      banner.innerHTML = `<span>${type === 'bad' ? '❌' : type === 'ok' ? '✔️' : '⚠️'}</span> ${text}`;
+      
+      banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      
+      if (type !== 'bad') {
+        if (window.bannerTimeout) clearTimeout(window.bannerTimeout);
+        window.bannerTimeout = setTimeout(() => {
+          banner.className = 'msg-banner';
+        }, 8000);
+      }
+    }
+
+    // Convierte un string de fecha ISO 8601 a un formato local legible
+    function formatLocalDate(isoStr) {
+      if (!isoStr) return '-';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleString('es-CL', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // Convierte un objeto Date o string ISO a formato YYYY-MM-DDTHH:mm para datetime-local inputs
+    function toLocalDatetimeString(dateObj) {
+      if (!dateObj) return '';
+      const d = new Date(dateObj);
+      if (isNaN(d.getTime())) return '';
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hours = String(d.getHours()).padStart(2, '0');
+      const minutes = String(d.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+  </script>
+</body>
+</html>

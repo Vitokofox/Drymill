@@ -1,0 +1,12 @@
+{
+  "date": "2026-04-28",
+  "total_documents": 43557,
+  "statistics": {
+    "rejected": 1591,
+    "stopped": 51,
+    "evacuated": 118,
+    "slashed": 0,
+    "reject_percent": 3.65,
+    "stop_percent": 0.12
+  }
+}

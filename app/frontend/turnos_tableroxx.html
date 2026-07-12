@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DryMill 2.0 - Turnos</title>
+  <link rel="stylesheet" href="/index.css" />
+  <style>
+    :root {
+      --bg-0: #0f0d0b;
+      --bg-1: #1a1612;
+      --panel: rgba(32, 27, 21, 0.7);
+      --panel-2: rgba(44, 38, 29, 0.85);
+      --border: rgba(223, 209, 167, 0.15);
+      --border-hover: rgba(229, 184, 0, 0.35);
+      --text: #f5edd5;
+      --muted: #af9e80;
+      --accent: #e5b800;
+      --accent-glow: rgba(229, 184, 0, 0.15);
+      --accent-2: #f07e00;
+      --ok: #4fd18c;
+      --warn: #f5a623;
+      --bad: #ff5e62;
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at 16% 20%, rgba(229, 184, 0, 0.06), transparent 35%),
+        radial-gradient(circle at 84% 8%, rgba(240, 126, 0, 0.07), transparent 30%),
+        linear-gradient(135deg, var(--bg-0), var(--bg-1));
+      color: var(--text);
+    }
+
+    .header {
+      padding: 0.9rem 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(32, 27, 21, 0.96), rgba(15, 13, 11, 0.98));
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+
+    .header h1 {
+      margin: 0;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-size: 1.15rem;
+      text-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .header-nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .header-nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      border: 1px solid transparent;
+      padding: 0.34rem 0.64rem;
+      border-radius: 8px;
+      text-transform: uppercase;
+      transition: var(--transition);
+    }
+    .header-nav a:hover { color: var(--accent); border-color: var(--border-hover); background: rgba(229, 184, 0, 0.08); }
+
+    .wrap { max-width: 1450px; margin: 0 auto; padding: 1rem; }
+
+    .toolbar {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      padding: 0.8rem;
+      display: flex;
+      gap: 0.6rem;
+      align-items: end;
+      flex-wrap: wrap;
+      margin-bottom: 0.9rem;
+      transition: var(--transition);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .field input,
+    .field select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 34px;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 0 0.65rem;
+      min-width: 140px;
+      transition: var(--transition);
+    }
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 34px;
+      background: var(--panel);
+      color: var(--text);
+      padding: 0 0.9rem;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      font-size: 0.79rem;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(229, 184, 0, 0.05); }
+    .btn.primary { background: linear-gradient(95deg, #e5b800, #f07e00); border-color: #aa8800; color: #000; }
+    .btn.primary:hover { border-color: var(--accent); box-shadow: 0 0 10px rgba(229, 184, 0, 0.35); }
+    .btn.bad { background: rgba(255, 94, 98, 0.15); border-color: rgba(255, 94, 98, 0.4); color: var(--bad); }
+    .btn.bad:hover { background: rgba(255, 94, 98, 0.25); border-color: var(--bad); color: #fff; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    @media (max-width: 980px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .summary-grid { grid-template-columns: 1fr; } }
+
+    .summary-card {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: linear-gradient(145deg, rgba(105,97,88,0.12), rgba(20,18,16,0.85));
+      padding: 0.75rem 0.9rem;
+      transition: var(--transition);
+    }
+    .summary-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-hover);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+    }
+
+    .summary-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+      letter-spacing: 0.5px;
+    }
+
+    .summary-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .config-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 1rem;
+      margin-bottom: 0.95rem;
+    }
+    @media (max-width: 1024px) {
+      .config-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-panel {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .table-wrap { overflow: auto; max-height: 50vh; }
+
+    table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+
+    th, td {
+      padding: 0.55rem 0.6rem;
+      border-bottom: 1px solid rgba(88,79,62,0.25);
+      text-align: left;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #1c1813;
+      color: #e5d7ab;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      font-size: 0.72rem;
+    }
+
+    tr:hover td { background: rgba(229, 184, 0, 0.05); }
+
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 0.12rem 0.55rem;
+      font-size: 0.69rem;
+      font-weight: 700;
+      border: 1px solid;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      text-align: center;
+    }
+
+    .pill.ok { color: var(--ok); border-color: rgba(79,209,140,0.4); background: rgba(79,209,140,0.1); }
+    .pill.warn { color: var(--warn); border-color: rgba(245,166,35,0.4); background: rgba(245,166,35,0.1); }
+    .pill.bad { color: var(--bad); border-color: rgba(255,94,98,0.4); background: rgba(255,94,98,0.1); }
+    .pill.empty { color: var(--muted); border-color: rgba(175,158,128,0.25); background: rgba(175,158,128,0.06); }
+
+    .action-link {
+      border: 1px solid rgba(229, 184, 0, 0.25);
+      color: #dfd1a7;
+      background: rgba(229, 184, 0, 0.08);
+      border-radius: 7px;
+      padding: 0.22rem 0.5rem;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .action-link:hover { border-color: var(--accent); color: var(--accent); background: rgba(229, 184, 0, 0.15); }
+
+    .msg {
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 0.9rem;
+      font-size: 0.82rem;
+      display: none;
+      font-weight: 600;
+    }
+
+    .msg.show { display: block; }
+    .msg.warn { border-color: rgba(245,166,35,0.45); background: rgba(245,166,35,0.12); color: var(--warn); }
+    .msg.bad { border-color: rgba(255,94,98,0.45); background: rgba(255,94,98,0.12); color: var(--bad); }
+
+    .turno-live {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(105,97,88,0.1), rgba(20,18,16,0.9));
+      padding: 1rem;
+      margin-bottom: 0.95rem;
+      transition: var(--transition);
+    }
+
+    .turno-live-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+
+    .turno-live-title {
+      margin: 0;
+      color: var(--accent);
+      font-size: 1.15rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .turno-live-sub {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .toolbar-inline {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    @media (max-width: 1160px) { .live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .live-card {
+      border: 1px solid rgba(88,79,62,0.25);
+      border-radius: 9px;
+      padding: 0.55rem 0.7rem;
+      background: rgba(0,0,0,0.18);
+    }
+
+    .live-k { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .live-v { margin-top: 0.15rem; font-size: 1.05rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+    .program-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.55rem;
+      align-items: end;
+      margin-bottom: 0.75rem;
+    }
+
+    @media (max-width: 640px) { .program-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .program-meta {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 0.55rem;
+      font-style: italic;
+    }
+
+    .created-panel {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      margin-bottom: 0.95rem;
+      padding: 0.9rem;
+      transition: var(--transition);
+    }
+
+    .created-title {
+      margin: 0 0 0.75rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-size: 0.88rem;
+      border-bottom: 1px solid rgba(223,209,167,0.1);
+      padding-bottom: 0.35rem;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: rgba(0,0,0,0.65);
+      z-index: 25;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal.show { display: flex; }
+
+    .modal-card {
+      width: min(920px, 100%);
+      max-height: 86vh;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(42,35,27,0.98), rgba(20,17,14,0.98));
+      padding: 1.1rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(223,209,167,0.1);
+      padding-bottom: 0.4rem;
+    }
+
+    .modal-title {
+      margin: 0;
+      color: var(--accent);
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .mono {
+      font-family: "Consolas", "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      border: 1px solid rgba(88,79,62,0.3);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.25);
+      padding: 0.75rem;
+      overflow: auto;
+      white-space: pre-wrap;
+      color: #e7dfc8;
+    }
+
+
+    /* ─── Mejora Turnos: pestañas + diagnóstico MES ─── */
+    .mes-diagnostics {
+      border: 1px solid rgba(229,184,0,0.22);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(229,184,0,0.08), rgba(20,18,16,0.92));
+      padding: 0.95rem;
+      margin-bottom: 0.95rem;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.25);
+    }
+
+    .diag-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.8rem;
+    }
+
+    .diag-title {
+      margin: 0;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      font-size: 1rem;
+    }
+
+    .diag-sub {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    .diag-card {
+      border: 1px solid rgba(223,209,167,0.12);
+      border-radius: 10px;
+      background: rgba(0,0,0,0.22);
+      padding: 0.6rem 0.7rem;
+      min-height: 70px;
+    }
+
+    .diag-k {
+      color: var(--muted);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.25rem;
+    }
+
+    .diag-v {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      word-break: break-word;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .diag-v.ok { color: var(--ok); }
+    .diag-v.warn { color: var(--warn); }
+    .diag-v.bad { color: var(--bad); }
+
+    .tab-nav {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.95rem;
+      padding: 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(0,0,0,0.18);
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      padding: 0.62rem 0.9rem;
+      cursor: pointer;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      transition: var(--transition);
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--border-hover);
+      background: rgba(229,184,0,0.08);
+    }
+
+    .tab-btn.active {
+      color: #111;
+      border-color: #aa8800;
+      background: linear-gradient(95deg, #e5b800, #f07e00);
+      box-shadow: 0 8px 20px rgba(229,184,0,0.15);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .production-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .summary-value.small {
+      font-size: 1rem;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(223,209,167,0.1);
+      padding-top: 0.75rem;
+    }
+
+    @media (max-width: 1100px) {
+      .diag-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .production-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      .diag-grid,
+      .production-grid { grid-template-columns: 1fr; }
+      .tab-btn { flex: 1 1 100%; }
+    }
+
+    .msg.ok {
+      border-color: rgba(79,209,140,0.45);
+      background: rgba(79,209,140,0.12);
+      color: var(--ok);
+    }
+
+  </style>
+  <script src="/vendor/left-nav.js"></script>
+  <script src="/api-client.js"></script>
+</head>
+<body>
+  <header class="header">
+    <h1>Turnos</h1>
+    <nav class="header-nav">
+      <a href="/turnos_tablero.html">Turnos</a>
+      <a href="/velocidad_turno.html">Velocidad</a>
+      <a href="/reports.html">Reportes</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <!-- Mensajes globales -->
+    <div id="warnBox" class="msg warn"></div>
+
+    <!-- Diagnóstico operativo MES / JSON -->
+    <section class="mes-diagnostics" id="mesDiagnosticPanel">
+      <div class="diag-head">
+        <div>
+          <h2 class="diag-title">Diagnóstico operativo del turno</h2>
+          <p class="diag-sub">Estado de la instancia MES, programa asociado y fuente real de datos.</p>
+        </div>
+        <div class="toolbar-inline">
+          <button class="btn" id="btnRefreshMes" type="button">Actualizar diagnóstico</button>
+        </div>
+      </div>
+      <div class="diag-grid">
+        <article class="diag-card"><div class="diag-k">Fuente</div><div id="diagSource" class="diag-v">Cargando...</div></article>
+        <article class="diag-card"><div class="diag-k">Turno MES</div><div id="diagShiftId" class="diag-v">-</div></article>
+        <article class="diag-card"><div class="diag-k">Estado turno</div><div id="diagShiftStatus" class="diag-v">-</div></article>
+        <article class="diag-card"><div class="diag-k">Programa</div><div id="diagProgramId" class="diag-v">-</div></article>
+        <article class="diag-card"><div class="diag-k">Estado programa</div><div id="diagProgramStatus" class="diag-v">-</div></article>
+        <article class="diag-card"><div class="diag-k">Tramos</div><div id="diagSegments" class="diag-v">0</div></article>
+        <article class="diag-card diag-wide"><div class="diag-k">Último guardado</div><div id="diagUpdatedAt" class="diag-v">-</div></article>
+      </div>
+    </section>
+
+    <!-- Navegación interna por pestañas -->
+    <nav class="tab-nav" aria-label="Secciones de Turnos">
+      <button class="tab-btn active" type="button" data-tab="turno">Turno actual</button>
+      <button class="tab-btn" type="button" data-tab="programa">Programa</button>
+      <button class="tab-btn" type="button" data-tab="produccion">Producción real</button>
+      <button class="tab-btn" type="button" data-tab="historial">Historial</button>
+    </nav>
+
+    <section class="tab-panel active" id="tab-turno">
+      <section class="turno-live" id="turnoLivePanel">
+      <div class="turno-live-head">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <h2 class="turno-live-title" id="turnoLiveTitulo">Turno vigente</h2>
+            <span id="turnoStatusBadge" class="pill empty">Cargando estado...</span>
+          </div>
+          <p class="turno-live-sub" id="turnoLiveSub">Cargando turno...</p>
+        </div>
+        <div class="toolbar-inline">
+          <a class="btn" href="/velocidad_turno.html">Velocidad del turno</a>
+          <button class="btn" onclick="loadTurnoLive()">Actualizar vista</button>
+        </div>
+      </div>
+
+      <div class="live-grid">
+        <article class="live-card"><div class="live-k">FO</div><div id="liveFo" class="live-v">-</div></article>
+        <article class="live-card"><div class="live-k">FU</div><div id="liveFu" class="live-v">-</div></article>
+        <article class="live-card"><div class="live-k">FR</div><div id="liveFr" class="live-v">-</div></article>
+        <article class="live-card"><div class="live-k">Piezas</div><div id="livePiezas" class="live-v">-</div></article>
+        <article class="live-card"><div class="live-k">Sin madera</div><div id="liveSinMadera" class="live-v">-</div></article>
+        <article class="live-card"><div class="live-k">Programa activo</div><div id="livePrograma" class="live-v">-</div></article>
+      </div>
+    </section>
+      <section class="created-panel" id="turnoConfigPanel">
+        <h3 class="created-title">Configuración de turno</h3>
+        <div class="program-grid">
+          <div class="field"><label>Nombre turno</label><input id="fNombreTurno" placeholder="Turno 1"></div>
+          <div class="field"><label>Inicio</label><input id="fInicioTurno" type="time" value="08:00"></div>
+          <div class="field"><label>Termino</label><input id="fTerminoTurno" type="time" value="20:00"></div>
+          <div class="field"><label>Colacion</label><input id="fColacionTurno" type="time" value="13:00"></div>
+          <div class="field">
+            <label>Supervisor</label>
+            <input id="fSupervisorTurno" list="supervisoresList" placeholder="Seleccione o escriba">
+            <datalist id="supervisoresList"></datalist>
+          </div>
+          <div class="field">
+            <label>Operador</label>
+            <input id="fOperadorTurno" list="operadoresList" placeholder="Seleccione o escriba">
+            <datalist id="operadoresList"></datalist>
+          </div>
+        </div>
+        <div class="toolbar-inline" style="margin-top:0.6rem;">
+          <button class="btn" id="btnCargarTurnoActual">Cargar actual</button>
+          <button class="btn primary" id="btnGuardarTurno">Guardar turno</button>
+        </div>
+      </section>
+      <section class="created-panel" id="presetsPanel">
+      <h3 class="created-title">Turnos creados / presets</h3>
+      <div class="table-wrap" style="max-height: 200px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Inicio</th>
+              <th>Termino</th>
+              <th>Colacion</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="createdShiftBody"></tbody>
+        </table>
+      </div>
+    </section>
+    </section>
+
+    <section class="tab-panel" id="tab-programa">
+      <section class="created-panel" id="programaConsumoPanel">
+        <h3 class="created-title">Configuración de programa</h3>
+        <div class="program-grid">
+          <div class="field"><label>Nombre tramo</label><input id="fNombre" placeholder="Ej: Cep 45x120 / Sorter 28x90"></div>
+          <div class="field"><label>Esc. Cepilladora</label><input id="fCep" placeholder="45x120"></div>
+          <div class="field"><label>Esc. Sorter</label><input id="fSorter" placeholder="28x90"></div>
+          <div class="field"><label>Inicio</label><input id="fInicio" type="time" value="08:00"></div>
+          <div class="field"><label>Termino</label><input id="fTermino" type="time" value="10:00"></div>
+          <div class="field">
+            <label>Activo</label>
+            <select id="fActivo">
+              <option value="1" selected>Si</option>
+              <option value="0">No</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-inline" style="margin-bottom:0.6rem;">
+          <button class="btn" id="btnPreview">Calcular preview</button>
+          <button class="btn" id="btnAdd">Agregar tramo</button>
+          <button class="btn primary" id="btnSaveProgram">Guardar programas del turno</button>
+          <button class="btn bad" id="btnClearProgram">Limpiar programa</button>
+        </div>
+        <div class="program-meta" id="previewMeta">Preview: --</div>
+        <div class="table-wrap" style="max-height: 180px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Horario</th>
+                <th>Cep</th>
+                <th>Sorter</th>
+                <th>Target (mix)</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="programBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="tab-produccion">
+      <section class="created-panel" id="produccionRealPanel">
+        <h3 class="created-title">Producción real del turno</h3>
+        <div class="production-grid">
+          <article class="summary-card"><div class="summary-label">Piezas detectadas</div><div class="summary-value" id="prodPiezas">0</div></article>
+          <article class="summary-card"><div class="summary-label">FO</div><div class="summary-value" id="prodFo">0.0%</div></article>
+          <article class="summary-card"><div class="summary-label">FU</div><div class="summary-value" id="prodFu">0.0%</div></article>
+          <article class="summary-card"><div class="summary-label">FR</div><div class="summary-value" id="prodFr">0.0%</div></article>
+          <article class="summary-card"><div class="summary-label">Sin madera</div><div class="summary-value" id="prodSinMadera">0.0</div></article>
+          <article class="summary-card"><div class="summary-label">Programa activo</div><div class="summary-value small" id="prodPrograma">-</div></article>
+        </div>
+        <div class="quick-actions">
+          <a class="btn" href="/velocidad_turno.html">Ver velocidad por buckets</a>
+          <a class="btn" href="/indicadores_en_linea.html">Indicadores en línea</a>
+          <a class="btn" href="/live_buzones.html">Buzones en línea</a>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="tab-historial">
+      <section class="created-panel" id="historialPanel">
+      <h3 class="created-title">Historial de turnos</h3>
+      
+      <!-- Summary cards placed right inside the history section header flow -->
+      <div class="summary-grid">
+        <article class="summary-card">
+          <div class="summary-label">Turnos listados</div>
+          <div class="summary-value" id="sumTurnos">0</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">Piezas totales</div>
+          <div class="summary-value" id="sumPiezas">0</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">Velocidad real promedio</div>
+          <div class="summary-value" id="sumReal">0.0</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">Cumplimiento promedio</div>
+          <div class="summary-value" id="sumCumpl">0.0%</div>
+        </article>
+      </div>
+
+      <!-- Filters Toolbar -->
+      <div class="toolbar">
+        <div class="field">
+          <label>Fecha</label>
+          <input type="date" id="fechaInput" />
+        </div>
+        <div class="field">
+          <label>Bucket velocidad</label>
+          <select id="bucketSelect">
+            <option value="1">1 min</option>
+            <option value="10" selected>10 min</option>
+            <option value="30">30 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Registros</label>
+          <select id="limitSelect">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+        <button class="btn primary" id="btnBuscar">Actualizar tabla</button>
+        <button class="btn" id="btnHoy">Hoy</button>
+        <button class="btn" id="btnCsv">Descargar CSV</button>
+      </div>
+
+      <div class="table-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Turno</th>
+                <th>Jornada</th>
+                <th>Supervisor</th>
+                <th>Operador</th>
+                <th>H. Inicio</th>
+                <th>H. Término</th>
+                <th>Min</th>
+                <th>Piezas</th>
+                <th>Vel Real</th>
+                <th>Vel Pot</th>
+                <th>Cumpl.</th>
+                <th>Programas</th>
+                <th>Fuente</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody id="tablaBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    </section>
+  </main>
+
+  <!-- MODAL: DETALLE TURNO HISTÓRICO -->
+  <div class="modal" id="detailModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="detailTitle">Detalle turno</h3>
+        <button class="btn" id="btnCerrarDetalle">Cerrar</button>
+      </div>
+      <div class="mono" id="detailContent"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROMPT AL GUARDAR TURNO / ACTIVAR PRESET -->
+  <div class="modal" id="presetPromptModal">
+    <div class="modal-card" style="width: min(500px, 100%);">
+      <div class="modal-head">
+        <h3 class="modal-title">Asociación de Programa de Consumo</h3>
+        <button class="btn" id="btnCerrarPresetPrompt">Cerrar</button>
+      </div>
+      <p style="font-size: 0.85rem; line-height: 1.4; color: var(--text); margin-bottom: 1.2rem;">
+        Se ha configurado un nuevo turno o preset. ¿Cómo desea procesar el programa de consumo vigente?
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+        <button class="btn primary" id="btnPromptKeep">Mantener programa actual</button>
+        <button class="btn bad" id="btnPromptClear">Limpiar programa (dejar vacío)</button>
+        <button class="btn" id="btnPromptNew">Crear programa nuevo (limpiar y configurar)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMACIÓN DE PROGRAMA DE CONSUMO -->
+  <div class="modal" id="programConfirmModal">
+    <div class="modal-card" style="width: min(650px, 100%);">
+      <div class="modal-head">
+        <h3 class="modal-title">Confirmar Guardado de Programa</h3>
+        <button class="btn" id="btnCerrarProgramConfirm">Cerrar</button>
+      </div>
+      <p style="font-size: 0.85rem; line-height: 1.4; color: var(--text); margin-bottom: 1rem;">
+        Resumen de la programación de consumo que se guardará para el turno vigente:
+      </p>
+      <div class="table-wrap" style="max-height: 250px; margin-bottom: 1.2rem;">
+        <table style="min-width: auto; width: 100%;">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Horario</th>
+              <th>Cepilladora</th>
+              <th>Sorter</th>
+            </tr>
+          </thead>
+          <tbody id="confirmProgramBody"></tbody>
+        </table>
+      </div>
+      <div class="toolbar-inline" style="justify-content: flex-end;">
+        <button class="btn" id="btnCancelProgramConfirm">Cancelar</button>
+        <button class="btn primary" id="btnExecuteSaveProgram">Confirmar y Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENT SCRIPTS -->
+  <script>
+    let currentItems = [];
+    let currentShiftCfg = null;
+    const consumoState = { items: [] };
+    let pendingShiftData = null;
+    let mesState = { shift: null, program: null, source: 'JSON_FALLBACK' };
+
+    function fmtInt(v) {
+      const n = Number(v || 0);
+      return Number.isFinite(n) ? Math.round(n).toLocaleString('es-CL') : '0';
+    }
+
+    function fmt1(v) {
+      const n = Number(v || 0);
+      return Number.isFinite(n) ? n.toFixed(1) : '0.0';
+    }
+
+    function fmtPct(v) {
+      const n = Number(v || 0);
+      return Number.isFinite(n) ? n.toFixed(1) + '%' : '0.0%';
+    }
+
+    function todayIso() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function cumplimientoPill(value, hasSpeed) {
+      if (!hasSpeed) return '<span class="pill empty">Sin velocidad</span>';
+      const v = Number(value || 0);
+      if (v >= 90) return '<span class="pill ok">' + fmtPct(v) + '</span>';
+      if (v >= 70) return '<span class="pill warn">' + fmtPct(v) + '</span>';
+      return '<span class="pill bad">' + fmtPct(v) + '</span>';
+    }
+
+    function showWarn(text, type = 'warn') {
+      const box = document.getElementById('warnBox');
+      box.textContent = text;
+      box.className = 'msg show ' + type;
+    }
+
+    function hideWarn() {
+      const box = document.getElementById('warnBox');
+      box.textContent = '';
+      box.className = 'msg';
+    }
+
+    // apiClient with standard fetch fallback
+    async function fetchJson(url, options = {}) {
+      if (window.apiClient && typeof window.apiClient.fetch === 'function') {
+        return window.apiClient.fetch(url, options);
+      }
+      // Standard fallback
+      const headers = options.headers || {};
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.detail || ('HTTP ' + res.status));
+      return data;
+    }
+
+    function fmtSafe(v) {
+      const n = Number(v || 0);
+      return Number.isFinite(n) ? n.toFixed(1) : '0.0';
+    }
+
+    function setText(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    }
+
+    function normEsc(v) {
+      return String(v || '').trim().toLowerCase().replace(/\s+/g, '');
+    }
+
+    function makeId() {
+      return 'tramo-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    }
+
+    // Time calculations
+    function timeToMinutes(timeStr) {
+      if (!timeStr) return null;
+      const parts = timeStr.split(':');
+      if (parts.length < 2) return null;
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function isTimeWithinShift(timeStr, startStr, endStr) {
+      const t = timeToMinutes(timeStr);
+      const s = timeToMinutes(startStr);
+      const e = timeToMinutes(endStr);
+      if (t === null || s === null || e === null) return false;
+      if (s === e) return true;
+      if (s < e) {
+        return t >= s && t <= e;
+      } else {
+        return t >= s || t <= e;
+      }
+    }
+
+    function splitIntervalMinutes(startMin, endMin) {
+      if (startMin < endMin) {
+        return [{ start: startMin, end: endMin }];
+      }
+      return [
+        { start: startMin, end: 1440 },
+        { start: 0, end: endMin }
+      ];
+    }
+
+    function intervalsOverlap(aStart, aEnd, bStart, bEnd) {
+      const intervalsA = splitIntervalMinutes(aStart, aEnd);
+      const intervalsB = splitIntervalMinutes(bStart, bEnd);
+      for (const a of intervalsA) {
+        for (const b of intervalsB) {
+          if (Math.max(a.start, b.start) < Math.min(a.end, b.end)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function isIntervalWithinShift(segStart, segEnd, shiftStart, shiftEnd) {
+      if (shiftStart === shiftEnd) return true;
+      const shiftIntervals = splitIntervalMinutes(shiftStart, shiftEnd);
+      const segIntervals = splitIntervalMinutes(segStart, segEnd);
+
+      for (const seg of segIntervals) {
+        let contained = false;
+        for (const sh of shiftIntervals) {
+          if (sh.start <= seg.start && seg.end <= sh.end) {
+            contained = true;
+            break;
+          }
+        }
+        if (!contained) return false;
+      }
+      return true;
+    }
+
+
+
+    function getNested(obj, paths, fallback = null) {
+      for (const path of paths) {
+        const val = path.split('.').reduce((acc, key) => (acc && acc[key] != null ? acc[key] : undefined), obj);
+        if (val !== undefined && val !== null && val !== '') return val;
+      }
+      return fallback;
+    }
+
+    function normalizeShiftCurrentResponse(data) {
+      const shift = data?.shift || data?.current || data?.item || data || {};
+      return {
+        raw: data,
+        source: getNested(data, ['source', 'data_source'], shift.shift_instance_id ? 'MES' : 'JSON_FALLBACK'),
+        shift_instance_id: getNested(shift, ['shift_instance_id', 'id', 'instance_id'], '-'),
+        status: getNested(shift, ['status', 'estado'], shift.shift_instance_id ? 'ACTIVE' : 'JSON_FALLBACK'),
+        name: getNested(shift, ['shift_name', 'nombre', 'name', 'turno'], '-'),
+        start: getNested(shift, ['start_time', 'inicio', 'shift_start'], '-'),
+        end: getNested(shift, ['end_time', 'termino', 'shift_end'], '-'),
+        supervisor: getNested(shift, ['supervisor'], '-'),
+        operador: getNested(shift, ['operator', 'operador'], '-'),
+        updated_at: getNested(shift, ['updated_at', 'created_at', 'started_at'], null),
+      };
+    }
+
+    function normalizeProgramCurrentResponse(data) {
+      const program = data?.program || data?.current || data?.item || data || {};
+      const items = Array.isArray(program.items) ? program.items : (Array.isArray(data?.items) ? data.items : []);
+      return {
+        raw: data,
+        source: getNested(data, ['source', 'data_source'], program.program_id ? 'MES' : 'JSON_FALLBACK'),
+        program_id: getNested(program, ['program_id', 'id'], '-'),
+        status: getNested(program, ['status', 'estado'], items.length ? 'ACTIVE' : 'EMPTY'),
+        items,
+        updated_at: getNested(program, ['updated_at', 'created_at'], getNested(data, ['updated_at'], null)),
+        active: data?.active || program.active || null,
+      };
+    }
+
+    function updateDiagnosticPanel(shiftInfo, programInfo) {
+      const source = shiftInfo?.source === 'MES' || programInfo?.source === 'MES' ? 'MES' : 'JSON_FALLBACK';
+      const sourceLabel = source === 'MES' ? 'MES operativo' : 'JSON respaldo';
+      setText('diagSource', sourceLabel);
+      const sourceEl = document.getElementById('diagSource');
+      if (sourceEl) sourceEl.className = 'diag-v ' + (source === 'MES' ? 'ok' : 'warn');
+
+      setText('diagShiftId', shiftInfo?.shift_instance_id || '-');
+      setText('diagShiftStatus', shiftInfo?.status || '-');
+      setText('diagProgramId', programInfo?.program_id || '-');
+      setText('diagProgramStatus', programInfo?.status || '-');
+      setText('diagSegments', fmtInt((programInfo?.items || []).length));
+      setText('diagUpdatedAt', programInfo?.updated_at || shiftInfo?.updated_at || '-');
+
+      const shiftStatusEl = document.getElementById('diagShiftStatus');
+      if (shiftStatusEl) {
+        const st = String(shiftInfo?.status || '').toUpperCase();
+        shiftStatusEl.className = 'diag-v ' + (st === 'ACTIVE' ? 'ok' : (st ? 'warn' : 'bad'));
+      }
+      const programStatusEl = document.getElementById('diagProgramStatus');
+      if (programStatusEl) {
+        const st = String(programInfo?.status || '').toUpperCase();
+        programStatusEl.className = 'diag-v ' + (st === 'ACTIVE' ? 'ok' : (st === 'EMPTY' || !st ? 'bad' : 'warn'));
+      }
+    }
+
+    async function loadMesDiagnostics() {
+      let shiftInfo = null;
+      let programInfo = null;
+      try {
+        const [shiftRes, programRes] = await Promise.allSettled([
+          fetchJson('/api/turnos/current?_t=' + Date.now()),
+          fetchJson('/api/program/current?_t=' + Date.now()),
+        ]);
+        if (shiftRes.status === 'fulfilled') shiftInfo = normalizeShiftCurrentResponse(shiftRes.value);
+        if (programRes.status === 'fulfilled') programInfo = normalizeProgramCurrentResponse(programRes.value);
+      } catch (err) {
+        console.warn('[Turnos MES Debug] Diagnóstico MES no disponible:', err);
+      }
+
+      if (!shiftInfo) {
+        try {
+          const cfg = await fetchJson('/api/config/shift?_t=' + Date.now());
+          shiftInfo = normalizeShiftCurrentResponse({ source: 'JSON_FALLBACK', shift: cfg });
+        } catch (err) {
+          shiftInfo = normalizeShiftCurrentResponse({ source: 'JSON_FALLBACK', shift: {} });
+        }
+      }
+      if (!programInfo) {
+        try {
+          const cfg = await fetchJson('/api/config/consumo-programa?_t=' + Date.now());
+          programInfo = normalizeProgramCurrentResponse({ source: 'JSON_FALLBACK', program: cfg.program || cfg, active: cfg.active });
+        } catch (err) {
+          programInfo = normalizeProgramCurrentResponse({ source: 'JSON_FALLBACK', program: { items: [] } });
+        }
+      }
+
+      mesState = { shift: shiftInfo, program: programInfo, source: shiftInfo.source === 'MES' || programInfo.source === 'MES' ? 'MES' : 'JSON_FALLBACK' };
+      console.log('[Turnos MES Debug]', mesState);
+      updateDiagnosticPanel(shiftInfo, programInfo);
+      return mesState;
+    }
+
+    function setActiveTab(tabName) {
+      const target = tabName || 'turno';
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === target);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === 'tab-' + target);
+      });
+      if (location.hash !== '#'+target) history.replaceState(null, '', '#'+target);
+    }
+
+    function initTabs() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+      });
+      const initial = (location.hash || '#turno').replace('#','');
+      setActiveTab(['turno','programa','produccion','historial'].includes(initial) ? initial : 'turno');
+    }
+
+    // Dynamic state badge
+    function updateTurnoStatusBadge(cfg, hasPrograms) {
+      const badge = document.getElementById('turnoStatusBadge');
+      if (!badge) return;
+
+      const hasShift = cfg && cfg.nombre && cfg.inicio && cfg.termino && cfg.supervisor && cfg.operador;
+      if (!hasShift) {
+        badge.textContent = 'Debe configurar turno';
+        badge.className = 'pill bad';
+        showWarn('Alerta: Debe configurar la información del turno vigente.', 'bad');
+      } else if (!hasPrograms) {
+        badge.textContent = 'Configurar programa';
+        badge.className = 'pill warn';
+        showWarn('Aviso: Debe configurar el programa de consumo.', 'warn');
+      } else {
+        badge.textContent = 'Turno operativo';
+        badge.className = 'pill ok';
+      }
+    }
+
+    function renderProgramRows() {
+      const body = document.getElementById('programBody');
+      const rows = consumoState.items || [];
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="6">Sin tramos de consumo agregados.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map((r, idx) => (
+        '<tr>' +
+        `<td>${r.nombre || '-'}</td>` +
+        `<td>${r.inicio || '-'} - ${r.termino || '-'}</td>` +
+        `<td>${r.escuadria_cepilladora || '-'}</td>` +
+        `<td>${r.escuadria_sorter || '-'}</td>` +
+        `<td>${r.potencial_mix_lpm ?? '-'}</td>` +
+        `<td><button class="action-link" data-remove-program="${idx}">Quitar</button></td>` +
+        '</tr>'
+      )).join('');
+
+      body.querySelectorAll('[data-remove-program]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-remove-program'));
+          consumoState.items.splice(idx, 1);
+          renderProgramRows();
+        });
+      });
+    }
+
+
+    function normalizeShiftPresetsResponse(response) {
+      if (Array.isArray(response)) return response.map(p => ({
+        nombre: p.nombre || p.name || p.shift_name || 'Turno',
+        inicio: p.inicio || p.start || p.start_time || '08:00',
+        termino: p.termino || p.end || p.end_time || '20:00',
+        colacion: p.colacion || p.lunch || p.lunch_time || '13:00',
+        activo: !!p.activo,
+        raw: p,
+      }));
+      const source = response?.items || response?.presets || response?.data || response || {};
+      if (Array.isArray(source)) return normalizeShiftPresetsResponse(source);
+      return Object.entries(source || {}).map(([name, p]) => ({
+        nombre: p?.nombre || p?.name || name,
+        inicio: p?.inicio || p?.start || p?.start_time || '08:00',
+        termino: p?.termino || p?.end || p?.end_time || '20:00',
+        colacion: p?.colacion || p?.lunch || p?.lunch_time || '13:00',
+        activo: !!p?.activo,
+        raw: p || {},
+      }));
+    }
+
+    function normalizePreviewResponse(response) {
+      const p = response?.preview || response?.data || response || {};
+      const cep = Number(p.potencial_cepilladora_lpm ?? p.cepilladora_lpm ?? p.potencial_cep ?? p.cep_lpm ?? 0);
+      const sorter = Number(p.potencial_sorter_lpm ?? p.sorter_lpm ?? p.potencial_sorter ?? 0);
+      const mix = Number(p.potencial_mix_lpm ?? p.mix_lpm ?? p.target_lpm ?? p.potencial_lpm ?? 0);
+      return {
+        potencial_cepilladora_lpm: Number.isFinite(cep) ? cep : 0,
+        potencial_sorter_lpm: Number.isFinite(sorter) ? sorter : 0,
+        potencial_mix_lpm: Number.isFinite(mix) ? mix : 0,
+        source: p.source || response?.source || 'preview',
+        warning: p.warning || response?.warning || '',
+      };
+    }
+
+    function renderCreatedShiftRows(presetsObj, activeName) {
+      const body = document.getElementById('createdShiftBody');
+      const entries = normalizeShiftPresetsResponse(presetsObj);
+      console.log('[Turnos MES Debug] presets normalizados', entries, presetsObj);
+      if (!entries.length) {
+        body.innerHTML = '<tr><td colspan="6">No hay turnos creados.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = entries.map((p) => {
+        const isActive = String(p.nombre).trim().toLowerCase() === String(activeName || '').trim().toLowerCase();
+        const badge = isActive
+          ? '<span class="pill ok">Activo</span>'
+          : '<span class="pill empty">Creado</span>';
+        return (
+          '<tr>' +
+          `<td>${p.nombre}</td>` +
+          `<td>${p.inicio || '-'}</td>` +
+          `<td>${p.termino || '-'}</td>` +
+          `<td>${p.colacion || '-'}</td>` +
+          `<td>${badge}</td>` +
+          `<td><button class="action-link" data-activate-shift="${p.nombre}">Activar</button></td>` +
+          '</tr>'
+        );
+      }).join('');
+
+      body.querySelectorAll('[data-activate-shift]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const shiftName = btn.getAttribute('data-activate-shift');
+          const found = entries.find(x => String(x.nombre) === String(shiftName)) || {};
+          await activateCreatedShift(shiftName, found.raw || found || {});
+        });
+      });
+    }
+
+    // Active shift presets trigger
+    async function activateCreatedShift(shiftName, preset) {
+      hideWarn();
+      const baseCfg = currentShiftCfg || {};
+      const payload = {
+        nombre: shiftName,
+        inicio: preset.inicio || baseCfg.inicio || '08:00',
+        termino: preset.termino || baseCfg.termino || '20:00',
+        colacion: preset.colacion || baseCfg.colacion || '13:00',
+        supervisor: baseCfg.supervisor || '',
+        operador: baseCfg.operador || '',
+        line_fill_green_percent: Number(preset.line_fill_green_percent || baseCfg.line_fill_green_percent || 95),
+        line_fill_amber_percent: Number(preset.line_fill_amber_percent || baseCfg.line_fill_amber_percent || 80),
+      };
+
+      // Check fields of preset config
+      if (!payload.nombre || !payload.inicio || !payload.termino || !payload.colacion) {
+        showWarn('El preset seleccionado contiene horarios vacíos.', 'bad');
+        return;
+      }
+
+      pendingShiftData = payload;
+      document.getElementById('presetPromptModal').classList.add('show');
+    }
+
+    async function runProgramPreview() {
+      const escCep = normEsc(document.getElementById('fCep').value);
+      const escSorter = normEsc(document.getElementById('fSorter').value);
+      if (!escCep || !escSorter) {
+        showWarn('Debe indicar escuadría de cepilladora y sorter para preview.');
+        return null;
+      }
+      const url = `/api/config/consumo-programa/preview?escuadria_cepilladora=${encodeURIComponent(escCep)}&escuadria_sorter=${encodeURIComponent(escSorter)}&_t=${Date.now()}`;
+      const data = await fetchJson(url);
+      console.log('[Turnos MES Debug] preview programa', data);
+      const p = normalizePreviewResponse(data);
+      const warn = p.warning ? ` · Advertencia: ${p.warning}` : '';
+      setText('previewMeta', `Preview -> Pot Cep: ${fmt1(p.potencial_cepilladora_lpm)} | Pot Sorter: ${fmt1(p.potencial_sorter_lpm)} | Mix 70/30: ${fmt1(p.potencial_mix_lpm)} | Fuente: ${p.source}${warn}`);
+      if (p.potencial_mix_lpm <= 0) {
+        showWarn('El preview retornó 0 LPM. Revise formato de escuadría y tabla escuadria_potential.json.', 'warn');
+      }
+      return p;
+    }
+
+    async function addProgramRow() {
+      hideWarn();
+      try {
+        const nombre = (document.getElementById('fNombre').value || '').trim();
+        const escCep = normEsc(document.getElementById('fCep').value);
+        const escSorter = normEsc(document.getElementById('fSorter').value);
+        const inicio = (document.getElementById('fInicio').value || '').trim();
+        const termino = (document.getElementById('fTermino').value || '').trim();
+        const activo = document.getElementById('fActivo').value === '1';
+
+        if (!nombre) {
+          showWarn('Debe indicar un nombre para el tramo.');
+          return;
+        }
+        if (!escCep || !escSorter) {
+          showWarn('Debe indicar escuadría cepilladora y sorter.');
+          return;
+        }
+        if (!inicio || !termino) {
+          showWarn('Debe indicar hora inicio y término en el tramo.');
+          return;
+        }
+
+        // Validate time ranges within shift
+        const shiftStart = currentShiftCfg ? currentShiftCfg.inicio : '08:00';
+        const shiftEnd = currentShiftCfg ? currentShiftCfg.termino : '20:00';
+        const sMin = timeToMinutes(inicio);
+        const eMin = timeToMinutes(termino);
+        const shStart = timeToMinutes(shiftStart);
+        const shEnd = timeToMinutes(shiftEnd);
+
+        if (!isIntervalWithinShift(sMin, eMin, shStart, shEnd)) {
+          showWarn(`El tramo (${inicio} - ${termino}) está fuera del horario del turno (${shiftStart} - ${shiftEnd}).`, 'bad');
+          return;
+        }
+
+        // Validate overlaps
+        for (const item of consumoState.items) {
+          if (!item.activo) continue;
+          const iStart = timeToMinutes(item.inicio);
+          const iEnd = timeToMinutes(item.termino);
+          if (intervalsOverlap(sMin, eMin, iStart, iEnd)) {
+            showWarn(`El tramo se traslapa con el tramo existente '${item.nombre}' (${item.inicio} - ${item.termino}).`, 'bad');
+            return;
+          }
+        }
+
+        const p = await runProgramPreview();
+        if (!p) return;
+
+        const row = {
+          id: makeId(),
+          nombre: nombre,
+          inicio: inicio,
+          termino: termino,
+          escuadria_cepilladora: escCep,
+          escuadria_sorter: escSorter,
+          activo: activo,
+          potencial_cepilladora_lpm: p.potencial_cepilladora_lpm,
+          potencial_sorter_lpm: p.potencial_sorter_lpm,
+          potencial_mix_lpm: p.potencial_mix_lpm,
+        };
+
+        consumoState.items.push(row);
+        // Automatically sort
+        consumoState.items.sort((a, b) => (timeToMinutes(a.inicio) || 0) - (timeToMinutes(b.inicio) || 0));
+        renderProgramRows();
+
+        // Clear inputs
+        document.getElementById('fNombre').value = '';
+        document.getElementById('fCep').value = '';
+        document.getElementById('fSorter').value = '';
+      } catch (err) {
+        showWarn('No se pudo agregar tramo: ' + err.message, 'bad');
+      }
+    }
+
+    // Modal Confirmation Resumen
+    function showProgramConfirmModal() {
+      hideWarn();
+      if (!consumoState.items || consumoState.items.length === 0) {
+        showWarn('Debe agregar al menos un tramo de consumo para guardar.', 'bad');
+        return;
+      }
+      const body = document.getElementById('confirmProgramBody');
+      body.innerHTML = consumoState.items.map(item => (
+        '<tr>' +
+        `<td>${item.nombre}</td>` +
+        `<td>${item.inicio} - ${item.termino}</td>` +
+        `<td>${item.escuadria_cepilladora}</td>` +
+        `<td>${item.escuadria_sorter}</td>` +
+        '</tr>'
+      )).join('');
+      document.getElementById('programConfirmModal').classList.add('show');
+    }
+
+    async function executeSaveProgram() {
+      document.getElementById('programConfirmModal').classList.remove('show');
+      hideWarn();
+      try {
+        const payload = {
+          program: {
+            version: 1,
+            machine_shares: { cepilladora: 70, sorter: 30 },
+            items: (consumoState.items || []).map(i => ({
+              id: i.id,
+              nombre: i.nombre,
+              inicio: i.inicio,
+              termino: i.termino,
+              escuadria_cepilladora: i.escuadria_cepilladora,
+              escuadria_sorter: i.escuadria_sorter,
+              activo: !!i.activo,
+            })),
+          },
+        };
+        await fetchJson('/api/config/consumo-programa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        await loadTurnoLive();
+        await loadTable();
+        showWarn('Programa de consumo guardado para el turno vigente.', 'ok');
+      } catch (err) {
+        showWarn('No se pudo guardar programa: ' + err.message, 'bad');
+      }
+    }
+
+    // Limpiar Programa
+    async function clearProgram() {
+      hideWarn();
+      if (!confirm('¿Está seguro de que desea limpiar el programa de consumo actual? Se eliminarán todos los tramos activos.')) {
+        return;
+      }
+      try {
+        const payload = {
+          program: {
+            version: 1,
+            machine_shares: { cepilladora: 70, sorter: 30 },
+            items: [],
+          },
+        };
+        await fetchJson('/api/config/consumo-programa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        consumoState.items = [];
+        renderProgramRows();
+        await loadTurnoLive();
+        await loadTable();
+        showWarn('Programa de consumo limpiado con éxito.', 'ok');
+      } catch (err) {
+        showWarn('No se pudo limpiar el programa: ' + err.message, 'bad');
+      }
+    }
+
+    async function loadTurnoConfigInForm() {
+      const cfg = await fetchJson('/api/config/shift');
+      document.getElementById('fNombreTurno').value = cfg.nombre || '';
+      document.getElementById('fInicioTurno').value = cfg.inicio || '08:00';
+      document.getElementById('fTerminoTurno').value = cfg.termino || '20:00';
+      document.getElementById('fColacionTurno').value = cfg.colacion || '13:00';
+      document.getElementById('fSupervisorTurno').value = cfg.supervisor || '';
+      document.getElementById('fOperadorTurno').value = cfg.operador || '';
+    }
+
+    // Handle shift config save with validations
+    async function saveTurnoFromForm() {
+      hideWarn();
+      const nombre = (document.getElementById('fNombreTurno').value || '').trim();
+      const inicio = (document.getElementById('fInicioTurno').value || '').trim();
+      const termino = (document.getElementById('fTerminoTurno').value || '').trim();
+      const colacion = (document.getElementById('fColacionTurno').value || '').trim();
+      const supervisor = (document.getElementById('fSupervisorTurno').value || '').trim();
+      const operador = (document.getElementById('fOperadorTurno').value || '').trim();
+
+      if (!nombre) {
+        showWarn('Debe ingresar el nombre del turno.', 'bad');
+        return;
+      }
+      if (!inicio || !termino) {
+        showWarn('Debe ingresar la hora de inicio y término del turno.', 'bad');
+        return;
+      }
+      if (!colacion) {
+        showWarn('Debe ingresar la hora de colación.', 'bad');
+        return;
+      }
+      if (!supervisor || !operador) {
+        showWarn('Debe indicar supervisor y operador.', 'bad');
+        return;
+      }
+
+      // Check colacion inside shift
+      if (!isTimeWithinShift(colacion, inicio, termino)) {
+        showWarn('La hora de colación debe estar dentro del rango de inicio y término del turno.', 'bad');
+        return;
+      }
+
+      const payload = {
+        nombre: nombre,
+        inicio: inicio,
+        termino: termino,
+        colacion: colacion,
+        supervisor: supervisor,
+        operador: operador,
+        line_fill_green_percent: currentShiftCfg ? currentShiftCfg.line_fill_green_percent : 95.0,
+        line_fill_amber_percent: currentShiftCfg ? currentShiftCfg.line_fill_amber_percent : 80.0
+      };
+
+      pendingShiftData = payload;
+      document.getElementById('presetPromptModal').classList.add('show');
+    }
+
+    // Modal preset action processor
+    async function executeShiftSave(programAction) {
+      if (!pendingShiftData) return;
+      try {
+        // 1. POST shift config
+        await fetchJson('/api/config/shift', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pendingShiftData),
+        });
+
+        // 2. Save preset (keep config synced)
+        await fetchJson('/api/config/shift-presets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nombre: pendingShiftData.nombre,
+            inicio: pendingShiftData.inicio,
+            termino: pendingShiftData.termino,
+            colacion: pendingShiftData.colacion,
+            line_fill_green_percent: Number(pendingShiftData.line_fill_green_percent || 95),
+            line_fill_amber_percent: Number(pendingShiftData.line_fill_amber_percent || 80),
+          }),
+        });
+
+        // 3. Process program action
+        if (programAction === 'clear' || programAction === 'new') {
+          const payload = {
+            program: {
+              version: 1,
+              machine_shares: { cepilladora: 70, sorter: 30 },
+              items: [],
+            },
+          };
+          await fetchJson('/api/config/consumo-programa', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          consumoState.items = [];
+          renderProgramRows();
+        }
+
+        document.getElementById('presetPromptModal').classList.remove('show');
+        pendingShiftData = null;
+
+        await loadTurnoLive();
+        await loadTable();
+
+        if (programAction === 'new') {
+          showWarn('Turno guardado y programa de consumo vaciado. Complete los campos a continuación para configurar el nuevo programa.', 'warn');
+          document.getElementById('programaConsumoPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          showWarn('Configuración de turno guardada con éxito.', 'ok');
+        }
+      } catch (err) {
+        showWarn('No se pudo guardar la configuración: ' + err.message, 'bad');
+      }
+    }
+
+    // Load active staff member lists for input datalist auto-suggestions
+    async function loadStaffSuggestions() {
+      try {
+        const staff = await fetchJson('/api/config/staff?_t=' + Date.now());
+        console.log('[Turnos MES Debug] /api/config/staff', staff);
+        const sList = document.getElementById('supervisoresList');
+        const oList = document.getElementById('operadoresList');
+
+        const supervisores = staff.supervisores || staff.supervisors || staff?.staff?.supervisores || staff?.staff?.supervisors || staff?.items?.filter?.(x => /super/i.test(x.rol || x.role || '')).map(x => x.nombre || x.name) || [];
+        const operadores = staff.operadores || staff.operators || staff?.staff?.operadores || staff?.staff?.operators || staff?.items?.filter?.(x => /oper/i.test(x.rol || x.role || '')).map(x => x.nombre || x.name) || [];
+        if (sList) sList.innerHTML = (Array.isArray(supervisores) && supervisores.length ? supervisores : ['Sin supervisores configurados']).map(name => `<option value="${name}">`).join('');
+        if (oList) oList.innerHTML = (Array.isArray(operadores) && operadores.length ? operadores : ['Sin operadores configurados']).map(name => `<option value="${name}">`).join('');
+      } catch (err) {
+        console.error('[Turnos MES Debug] Failed to load staff suggestions:', err);
+      }
+    }
+
+    async function loadTurnoLive() {
+      hideWarn();
+      try {
+        const [stats, cfg, programCfg, programKpis, presets, diag] = await Promise.all([
+          fetchJson('/api/stats/today?_t=' + Date.now()),
+          fetchJson('/api/config/shift?_t=' + Date.now()),
+          fetchJson('/api/config/consumo-programa?_t=' + Date.now()),
+          fetchJson('/api/config/consumo-programa/kpis?_t=' + Date.now()),
+          fetchJson('/api/config/shift-presets?_t=' + Date.now()),
+          loadMesDiagnostics().catch(err => {
+            console.warn('[Turnos MES Debug] loadMesDiagnostics falló:', err);
+            return null;
+          }),
+        ]);
+
+        console.log('[Turnos MES Debug] /api/config/shift', cfg);
+        console.log('[Turnos MES Debug] /api/config/consumo-programa', programCfg);
+        console.log('[Turnos MES Debug] /api/config/shift-presets', presets);
+
+        currentShiftCfg = cfg;
+
+        document.getElementById('fNombreTurno').value = cfg.nombre || '';
+        document.getElementById('fInicioTurno').value = cfg.inicio || '08:00';
+        document.getElementById('fTerminoTurno').value = cfg.termino || '20:00';
+        document.getElementById('fColacionTurno').value = cfg.colacion || '13:00';
+        document.getElementById('fSupervisorTurno').value = cfg.supervisor || '';
+        document.getElementById('fOperadorTurno').value = cfg.operador || '';
+
+        const shiftStart = (stats.shift_start || '').slice(11, 16) || cfg.inicio || '--:--';
+        const shiftEnd = (stats.shift_end || '').slice(11, 16) || cfg.termino || '--:--';
+        setText('turnoLiveTitulo', `Turno ${stats.shift_name || cfg.nombre || '-'}`);
+        setText('turnoLiveSub', `${shiftStart} - ${shiftEnd} · Supervisor: ${cfg.supervisor || '-'} · Operador: ${cfg.operador || '-'}`);
+
+        setText('liveFo', fmtPct(stats.fo_percent));
+        setText('liveFu', fmtPct(stats.usage_percent));
+        setText('liveFr', fmtPct(stats.ritmo_percent));
+        setText('livePiezas', fmtInt(stats.total));
+        setText('liveSinMadera', fmtSafe(stats.wood_shortage_minutes));
+
+        setText('prodFo', fmtPct(stats.fo_percent));
+        setText('prodFu', fmtPct(stats.usage_percent));
+        setText('prodFr', fmtPct(stats.ritmo_percent));
+        setText('prodPiezas', fmtInt(stats.total));
+        setText('prodSinMadera', fmtSafe(stats.wood_shortage_minutes));
+
+        const activeProgram = (programCfg || {}).active || (diag?.program?.active) || null;
+        const programLabel = activeProgram ? `${activeProgram.nombre || 'Tramo'} (${activeProgram.inicio || '--'}-${activeProgram.termino || '--'})` : 'Sin programa activo';
+        setText('livePrograma', programLabel);
+        setText('prodPrograma', programLabel);
+
+        consumoState.items = Array.isArray((programCfg.program || {}).items)
+          ? programCfg.program.items
+          : (Array.isArray(programCfg.items) ? programCfg.items : []);
+        renderProgramRows();
+
+        const hasPrograms = consumoState.items.length > 0;
+        updateTurnoStatusBadge(cfg, hasPrograms);
+
+        renderCreatedShiftRows(presets || {}, cfg.nombre || stats.shift_name || '');
+        await loadStaffSuggestions();
+      } catch (err) {
+        showWarn('No se pudo cargar turno vigente: ' + err.message, 'bad');
+      }
+    }
+
+    function renderTable(items) {
+      const body = document.getElementById('tablaBody');
+      body.innerHTML = '';
+
+      for (const row of items) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = [
+          '<td>' + (row.fecha || '-') + '</td>',
+          '<td>' + (row.turno || '-') + '</td>',
+          '<td>' + (row.jornada || '-') + '</td>',
+          '<td>' + (row.supervisor || '-') + '</td>',
+          '<td>' + (row.operador || '-') + '</td>',
+          '<td>' + (row.hora_inicio || '-') + '</td>',
+          '<td>' + (row.hora_termino || '-') + '</td>',
+          '<td>' + fmtInt(row.minutos) + '</td>',
+          '<td>' + fmtInt(row.piezas) + '</td>',
+          '<td>' + fmt1(row.vel_real_lpm) + '</td>',
+          '<td>' + fmt1(row.vel_potencial_lpm) + '</td>',
+          '<td>' + cumplimientoPill(row.cumplimiento_percent, row.has_speed_data) + '</td>',
+          '<td>' + fmtInt(row.programas) + '</td>',
+          '<td>' + (row.source || '-') + '</td>',
+          '<td><button class="action-link" data-detail="' + row.history_id + '">Ver</button></td>'
+        ].join('');
+        body.appendChild(tr);
+      }
+
+      body.querySelectorAll('[data-detail]').forEach(btn => {
+        btn.addEventListener('click', () => openDetail(btn.getAttribute('data-detail')));
+      });
+    }
+
+    function renderSummary(items) {
+      const pieces = items.reduce((acc, r) => acc + Number(r.piezas || 0), 0);
+      const realVals = items.filter(r => Number(r.vel_real_lpm || 0) > 0).map(r => Number(r.vel_real_lpm || 0));
+      const cumplVals = items.filter(r => Number(r.cumplimiento_percent || 0) > 0).map(r => Number(r.cumplimiento_percent || 0));
+      const realAvg = realVals.length ? realVals.reduce((a, b) => a + b, 0) / realVals.length : 0;
+      const cumplAvg = cumplVals.length ? cumplVals.reduce((a, b) => a + b, 0) / cumplVals.length : 0;
+
+      document.getElementById('sumTurnos').textContent = fmtInt(items.length);
+      document.getElementById('sumPiezas').textContent = fmtInt(pieces);
+      document.getElementById('sumReal').textContent = fmt1(realAvg);
+      document.getElementById('sumCumpl').textContent = fmtPct(cumplAvg);
+    }
+
+    async function loadTable() {
+      hideWarn();
+      const fecha = document.getElementById('fechaInput').value || '';
+      const bucket = document.getElementById('bucketSelect').value || '10';
+      const limit = document.getElementById('limitSelect').value || '100';
+
+      const params = new URLSearchParams();
+      params.set('bucket_minutes', bucket);
+      params.set('limit', limit);
+      if (fecha) params.set('fecha', fecha);
+
+      const url = '/api/turnos/tabla?' + params.toString();
+      const btn = document.getElementById('btnBuscar');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Cargando...';
+      try {
+        const data = await fetchJson(url);
+        if (data.status !== 'ok') {
+          throw new Error(data.error || 'No se pudo cargar tabla de turnos');
+        }
+        currentItems = data.items || [];
+        renderTable(currentItems);
+        renderSummary(currentItems);
+      } catch (err) {
+        currentItems = [];
+        renderTable([]);
+        renderSummary([]);
+        showWarn('Error cargando tabla: ' + err.message, 'bad');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    async function openDetail(historyId) {
+      const bucket = document.getElementById('bucketSelect').value || '10';
+      const url = '/api/turnos/tabla/' + historyId + '/detail?bucket_minutes=' + bucket;
+      try {
+        const data = await fetchJson(url);
+        if (data.status !== 'ok') throw new Error(data.error || 'No se pudo obtener detalle');
+
+        document.getElementById('detailTitle').textContent =
+          'Turno ' + (data.turno?.fecha || '-') + ' ' + (data.turno?.turno || '-');
+
+        const preview = {
+          turno: data.turno,
+          speed_summary: data.speed_summary,
+          speed_items_preview: (data.speed_items || []).slice(0, 12),
+          indicadores_payload_keys: Object.keys(data.indicadores_payload || {}),
+        };
+
+        document.getElementById('detailContent').textContent = JSON.stringify(preview, null, 2);
+        document.getElementById('detailModal').classList.add('show');
+      } catch (err) {
+        showWarn('No se pudo abrir detalle: ' + err.message, 'bad');
+      }
+    }
+
+    function downloadCsv() {
+      const headers = [
+        'fecha','turno','jornada','supervisor','operador','hora_inicio','hora_termino',
+        'minutos','piezas','vel_real_lpm','vel_potencial_lpm','cumplimiento_percent',
+        'programas','source','archived_at'
+      ];
+
+      const rows = currentItems.map(r => headers.map(h => {
+        const raw = r[h] == null ? '' : String(r[h]);
+        return '"' + raw.replaceAll('"', '""') + '"';
+      }).join(','));
+
+      const csv = '\ufeff' + headers.join(',') + '\n' + rows.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'turnos_tablero_' + (document.getElementById('fechaInput').value || 'all') + '.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    }
+
+    // Set event listeners
+    document.getElementById('btnBuscar').addEventListener('click', loadTable);
+    document.getElementById('btnPreview').addEventListener('click', async () => {
+      try { await runProgramPreview(); } catch (err) { showWarn('Preview fallido: ' + err.message, 'bad'); }
+    });
+    document.getElementById('btnAdd').addEventListener('click', addProgramRow);
+    document.getElementById('btnSaveProgram').addEventListener('click', showProgramConfirmModal);
+    document.getElementById('btnClearProgram').addEventListener('click', clearProgram);
+    
+    // Shift inline config buttons
+    document.getElementById('btnCargarTurnoActual').addEventListener('click', async () => {
+      try { await loadTurnoConfigInForm(); } catch (err) { showWarn('No se pudo cargar configuración actual: ' + err.message, 'bad'); }
+    });
+    document.getElementById('btnGuardarTurno').addEventListener('click', saveTurnoFromForm);
+    
+    document.getElementById('btnHoy').addEventListener('click', () => {
+      document.getElementById('fechaInput').value = todayIso();
+      loadTable();
+    });
+    document.getElementById('btnCsv').addEventListener('click', downloadCsv);
+    document.getElementById('btnCerrarDetalle').addEventListener('click', () => {
+      document.getElementById('detailModal').classList.remove('show');
+    });
+    document.getElementById('detailModal').addEventListener('click', (ev) => {
+      if (ev.target.id === 'detailModal') {
+        document.getElementById('detailModal').classList.remove('show');
+      }
+    });
+
+    // Preset Prompt Modal event listeners
+    document.getElementById('btnCerrarPresetPrompt').addEventListener('click', () => {
+      document.getElementById('presetPromptModal').classList.remove('show');
+      pendingShiftData = null;
+    });
+    document.getElementById('btnPromptKeep').addEventListener('click', () => executeShiftSave('keep'));
+    document.getElementById('btnPromptClear').addEventListener('click', () => executeShiftSave('clear'));
+    document.getElementById('btnPromptNew').addEventListener('click', () => executeShiftSave('new'));
+
+    // Program Confirm Modal event listeners
+    document.getElementById('btnCerrarProgramConfirm').addEventListener('click', () => {
+      document.getElementById('programConfirmModal').classList.remove('show');
+    });
+    document.getElementById('btnCancelProgramConfirm').addEventListener('click', () => {
+      document.getElementById('programConfirmModal').classList.remove('show');
+    });
+    document.getElementById('btnExecuteSaveProgram').addEventListener('click', executeSaveProgram);
+
+    // Tabs and diagnostics
+    initTabs();
+    document.getElementById('btnRefreshMes').addEventListener('click', async () => {
+      await loadMesDiagnostics();
+      await loadTurnoLive();
+    });
+
+    // Initial page load
+    document.getElementById('fechaInput').value = todayIso();
+    loadTurnoLive();
+    loadTable();
+  </script>
+</body>
+</html>

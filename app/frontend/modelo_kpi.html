@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DryMill - Modelo KPI</title>
+    <link rel="stylesheet" href="/index.css">
+    <style>
+        body { background: var(--color-bg-dark, #1a1a1a); color: var(--color-text-bright, #f5f5f7); }
+        .wrap { max-width: 1200px; margin: 1rem auto; padding: 0 1rem 2rem; }
+        .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .head h1 { margin: 0; color: var(--color-accent-gold, #bfb800); font-size: 1.4rem; text-transform: uppercase; }
+        .links a { text-decoration: none; color: #dfd1a7; border: 1px solid rgba(191,184,0,0.45); border-radius: 8px; padding: 0.35rem 0.65rem; margin-left: 0.4rem; }
+        .panel { margin-top: 0.9rem; background: rgba(24,24,24,0.85); border: 1px solid rgba(223,209,167,0.28); border-radius: 12px; padding: 0.9rem; }
+        .toolbar { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 0.7rem; }
+        .btn { border: none; border-radius: 8px; padding: 0.45rem 0.75rem; cursor: pointer; font-weight: 700; }
+        .btn.main { background: linear-gradient(100deg, #bfb800, #ea7600); color: #101010; }
+        .btn.alt { background: rgba(223,209,167,0.1); color: #dfd1a7; border: 1px solid rgba(223,209,167,0.35); }
+        .status { font-size: 0.84rem; color: #a1a1aa; margin-bottom: 0.5rem; }
+        textarea { width: 100%; min-height: 460px; background: #101010; color: #f5f5f7; border: 1px solid rgba(223,209,167,0.25); border-radius: 10px; padding: 0.8rem; font-family: Consolas, monospace; font-size: 0.82rem; }
+        .note { margin-top: 0.6rem; color: #a1a1aa; font-size: 0.82rem; line-height: 1.35; }
+        .kpi-preview { margin-top: 0.8rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.55rem; }
+        .box { border: 1px solid rgba(191,184,0,0.25); border-radius: 8px; padding: 0.55rem; background: rgba(191,184,0,0.08); }
+        .box .k { color: #a1a1aa; font-size: 0.78rem; }
+        .box .v { color: #dfd1a7; font-size: 1rem; font-weight: 700; }
+    </style>
+  <script src="/vendor/left-nav.js"></script>
+  <script src="/api-client.js"></script>
+</head>
+<body>
+    <div class="wrap">
+        <div class="head">
+            <h1>Modelo KPI - Meta por mezcla de maquinas</h1>
+            <div class="links">
+                <a href="/">Inicio</a>
+                <a href="/indicadores_en_linea.html">Indicadores</a>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="toolbar">
+                <button class="btn alt" id="btnLoad">Cargar modelo actual</button>
+                <button class="btn alt" id="btnTemplate">Cargar plantilla</button>
+                <label class="btn alt" for="fileInput" style="display:inline-block;">Subir JSON</label>
+                <input type="file" id="fileInput" accept="application/json" style="display:none;">
+                <button class="btn main" id="btnSave">Guardar modelo</button>
+                <button class="btn alt" id="btnCheck">Ver KPI actual</button>
+            </div>
+
+            <div class="status" id="status">Listo para cargar o editar el modelo.</div>
+            <textarea id="jsonModel" spellcheck="false"></textarea>
+
+            <div class="kpi-preview" id="previewGrid"></div>
+
+            <div class="note">
+                Formato esperado: lug_loader_lpm, machines (name/share_percent/default_program/input_escuadria/output_escuadria), programs_by_machine y product_potential_lpm.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const statusEl = document.getElementById('status');
+        const jsonEl = document.getElementById('jsonModel');
+        const previewGrid = document.getElementById('previewGrid');
+
+        function setStatus(msg, isError) {
+            statusEl.style.color = isError ? '#d9534f' : '#a1a1aa';
+            statusEl.textContent = msg;
+        }
+
+        function renderPreview(stats) {
+            if (!stats || typeof stats !== 'object') {
+                previewGrid.innerHTML = '';
+                return;
+            }
+            const fields = [
+                ['Fuente potencial', stats.potential_source ?? '-'],
+                ['Meta base LPM', stats.target_lpm_base ?? '-'],
+                ['Meta dinamica escuadria', stats.target_lpm_dynamic ?? '-'],
+                ['Meta modelo maquinas', stats.target_lpm_model ?? '-'],
+                ['Meta final usada', stats.target_lpm ?? '-'],
+                ['Mix modelo LPM', stats.mix_lpm_model ?? '-'],
+                ['Lug Loader LPM', stats.lug_loader_lpm_model ?? '-'],
+                ['Rend. esperado %', stats.rendimiento_esperado_percent ?? '-'],
+                ['Rend. real %', stats.rendimiento_real_percent ?? '-'],
+                ['Indice rendimiento %', stats.indice_rendimiento_percent ?? '-']
+            ];
+            previewGrid.innerHTML = fields.map(([k, v]) => `
+                <div class="box">
+                    <div class="k">${k}</div>
+                    <div class="v">${v}</div>
+                </div>
+            `).join('');
+        }
+
+        async function fetchJson(url) {
+            const r = await apiClient.fetch(url);
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+            return d;
+        }
+
+        async function loadCurrent() {
+            try {
+                const d = await fetchJson('/api/config/kpi-model');
+                jsonEl.value = JSON.stringify(d, null, 2);
+                setStatus('Modelo KPI cargado.', false);
+            } catch (e) {
+                setStatus(`Error cargando modelo: ${e.message}`, true);
+            }
+        }
+
+        async function loadTemplate() {
+            try {
+                const d = await fetchJson('/api/config/kpi-model/template');
+                jsonEl.value = JSON.stringify(d, null, 2);
+                setStatus('Plantilla cargada.', false);
+            } catch (e) {
+                setStatus(`Error cargando plantilla: ${e.message}`, true);
+            }
+        }
+
+        async function saveModel() {
+            try {
+                const payload = JSON.parse(jsonEl.value);
+                const r = await apiClient.fetch('/api/config/kpi-model', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+                jsonEl.value = JSON.stringify(d.model, null, 2);
+                setStatus('Modelo guardado correctamente.', false);
+            } catch (e) {
+                setStatus(`Error guardando modelo: ${e.message}`, true);
+            }
+        }
+
+        async function uploadModel(file) {
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                const r = await apiClient.fetch('/api/config/kpi-model/upload', { method: 'POST', body: fd });
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+                jsonEl.value = JSON.stringify(d.model, null, 2);
+                setStatus('Archivo cargado y modelo actualizado.', false);
+            } catch (e) {
+                setStatus(`Error subiendo archivo: ${e.message}`, true);
+            }
+        }
+
+        async function checkStats() {
+            try {
+                const d = await fetchJson('/api/stats/today');
+                renderPreview(d);
+                setStatus('KPI de turno consultado.', false);
+            } catch (e) {
+                setStatus(`Error consultando KPI: ${e.message}`, true);
+            }
+        }
+
+        document.getElementById('btnLoad').addEventListener('click', loadCurrent);
+        document.getElementById('btnTemplate').addEventListener('click', loadTemplate);
+        document.getElementById('btnSave').addEventListener('click', saveModel);
+        document.getElementById('btnCheck').addEventListener('click', checkStats);
+        document.getElementById('fileInput').addEventListener('change', (ev) => {
+            const f = ev.target.files && ev.target.files[0];
+            if (f) uploadModel(f);
+        });
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadCurrent();
+            await checkStats();
+        });
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+

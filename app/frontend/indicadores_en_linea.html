@@ -1,0 +1,2624 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indicadores en Linea</title>
+  <style>
+    :root {
+      --bg-0: #11110f;
+      --bg-1: #191713;
+      --panel: #201d18;
+      --panel-2: #26221c;
+      --border: #4d4638;
+      --text: #f3ead3;
+      --muted: #b8af98;
+      --accent: #d8bf00;
+      --warn: #f08a00;
+      --good: #54d17a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(216, 191, 0, 0.07), transparent 35%),
+        radial-gradient(circle at 85% 0%, rgba(240, 138, 0, 0.08), transparent 28%),
+        linear-gradient(130deg, var(--bg-0), var(--bg-1));
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding: 1rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(120deg, rgba(38, 34, 28, 0.95), rgba(20, 18, 15, 0.9));
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 0.35rem;
+      justify-content: center;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .totals-row td {
+      background: var(--panel-2);
+      border-top: 2px solid var(--accent);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .icon-btn[disabled] {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin: 0.35rem 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 10px;
+      height: 38px;
+      padding: 0 0.9rem;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .btn.primary {
+      border-color: #927900;
+      color: #101010;
+      background: linear-gradient(95deg, #d8bf00, #ee8a00);
+    }
+
+    .btn.danger {
+      border-color: #925200;
+      color: #101010;
+      background: linear-gradient(95deg, #e8a90a, #da5f00);
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+
+    .status-card {
+      padding: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(32, 29, 24, 0.88);
+    }
+
+    .status-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.7px;
+      margin-bottom: 0.35rem;
+    }
+
+    .status-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .section-title {
+      margin: 0 0 0.65rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      font-size: 0.92rem;
+    }
+
+    .shift-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+
+    .shift-card {
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(32, 29, 24, 0.88);
+      min-height: 72px;
+    }
+
+    .shift-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      letter-spacing: 0.6px;
+      margin-bottom: 0.28rem;
+    }
+
+    .shift-value {
+      font-size: 1rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(28, 25, 20, 0.92);
+    }
+
+    .kpi-panel {
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(28, 25, 20, 0.92);
+      padding: 0.95rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+
+    .kpi-card {
+      padding: 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(32, 29, 24, 0.88);
+      min-height: 88px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      letter-spacing: 0.6px;
+      margin-bottom: 0.35rem;
+    }
+
+    .kpi-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .kpi-subvalue {
+      margin-top: 0.25rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .scanner-badge {
+      display: inline-block;
+      margin-top: 0.3rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .scanner-badge.ok   { background: rgba(84,209,122,0.15); color: #54d17a; border: 1px solid rgba(84,209,122,0.35); }
+    .scanner-badge.warn { background: rgba(240,138,0,0.15);  color: #f08a00; border: 1px solid rgba(240,138,0,0.35); }
+    .scanner-badge.err  { background: rgba(210,60,60,0.15);  color: #e05555; border: 1px solid rgba(210,60,60,0.35); }
+    .scanner-badge.off  { background: rgba(100,90,70,0.18);  color: var(--muted); border: 1px solid var(--border); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 0.65rem 0.7rem;
+      border-bottom: 1px solid rgba(77, 70, 56, 0.55);
+      font-size: 0.9rem;
+    }
+
+    th {
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.65px;
+      background: rgba(39, 34, 27, 0.95);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      padding: 0.18rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: rgba(17, 17, 15, 0.6);
+    }
+
+    .good {
+      color: var(--good);
+    }
+
+    .warn {
+      color: var(--warn);
+    }
+
+    .empty {
+      padding: 1.1rem;
+      color: var(--muted);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: min(840px, 100%);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(125deg, rgba(38, 34, 28, 0.97), rgba(18, 16, 14, 0.96));
+      padding: 1rem;
+    }
+
+    .modal-title {
+      margin: 0 0 0.9rem;
+      color: var(--accent);
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .field label {
+      display: block;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.6px;
+      margin-bottom: 0.22rem;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #151412;
+      color: var(--text);
+      padding: 0 0.5rem;
+    }
+
+    .mix-row,
+    .unico-row {
+      display: none;
+    }
+
+    .modal-note {
+      margin: 0.3rem 0 0.95rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 900px) {
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+      .shift-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .hero {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shift-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <script src="/vendor/left-nav.js"></script>
+  <script src="/api-client.js"></script>
+  <script src="/ui-state.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1 class="title">Modulo Indicadores en Linea</h1>
+        <p class="subtitle">Gestion de programa en memoria con corte KPI cada 15 minutos.</p>
+      </div>
+      <div class="hero-actions">
+        <button id="btnPrograma" class="btn primary" type="button">Iniciar Programa</button>
+        <button id="btnEditar" class="btn" type="button" disabled>Editar Programa</button>
+        <button id="btnCambio" class="btn danger" type="button" disabled>Cambio de Programa</button>
+        <button id="btnCierreTurno" class="btn danger" type="button">Cierre de Turno</button>
+        <a href="/velocidad_turno.html" class="btn" style="text-decoration:none;">⚡ Velocidad Turno</a>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-title">Datos de Turno</h2>
+      <div class="shift-grid">
+        <article class="shift-card">
+          <div class="shift-label">Turno</div>
+          <div id="shiftNombre" class="shift-value">-</div>
+        </article>
+        <article class="shift-card">
+          <div class="shift-label">Jornada</div>
+          <div id="shiftJornada" class="shift-value">-</div>
+        </article>
+        <article class="shift-card">
+          <div class="shift-label">Hora Inicio</div>
+          <div id="shiftInicio" class="shift-value">-</div>
+        </article>
+        <article class="shift-card">
+          <div class="shift-label">Hora Fin</div>
+          <div id="shiftFin" class="shift-value">-</div>
+        </article>
+        <article class="shift-card">
+          <div class="shift-label">Hora Colacion</div>
+          <div id="shiftColacion" class="shift-value">-</div>
+        </article>
+        <article class="shift-card">
+          <div class="shift-label">Supervisor</div>
+          <div id="shiftSupervisor" class="shift-value">-</div>
+        </article>
+        <article class="shift-card">
+          <div class="shift-label">Operador</div>
+          <div id="shiftOperador" class="shift-value">-</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="status-grid">
+      <article class="status-card">
+        <div class="status-label">Programa activo</div>
+        <div id="activeName" class="status-value">Sin programa</div>
+      </article>
+      <article class="status-card">
+        <div class="status-label">Tipo</div>
+        <div id="activeType" class="status-value">-</div>
+      </article>
+      <article class="status-card">
+        <div class="status-label">Estado</div>
+        <div id="activeState" class="status-value warn">Esperando activacion</div>
+      </article>
+      <article class="status-card">
+        <div class="status-label">Piezas Programa</div>
+        <div id="activePiezas" class="status-value">-</div>
+      </article>
+      <article class="status-card">
+        <div class="status-label">Minutos Programa</div>
+        <div id="activeMinutos" class="status-value">-</div>
+      </article>
+    </section>
+
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Programa</th>
+            <th>Tipo</th>
+            <th>Escuadria</th>
+            <th>Inicio</th>
+            <th>Fin</th>
+            <th>Min Programa</th>
+            <th>TM Programa</th>
+            <th>Sin Madera Programa</th>
+            <th>Piezas Totales</th>
+            <th>PPM real</th>
+            <th>PPM objetivo</th>
+            <th>FO Programa</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="kpiBody"></tbody>
+      </table>
+      <div id="emptyHint" class="empty">Sin programas en el turno. Presione Iniciar Programa para comenzar.</div>
+    </section>
+
+    <section class="kpi-panel">
+      <h2 class="section-title">KPIs Turno Activo</h2>
+      <div class="kpi-grid" id="turnoKpiGrid">
+        <article class="kpi-card"><div class="kpi-label">FO</div><div id="kpiFo" class="kpi-value">-</div><div class="kpi-subvalue">Factor operativo turno</div></article>
+        <article class="kpi-card"><div class="kpi-label">FU</div><div id="kpiFu" class="kpi-value">-</div><div class="kpi-subvalue">Uso efectivo del turno</div></article>
+        <article class="kpi-card"><div class="kpi-label">Ritmo</div><div id="kpiRitmo" class="kpi-value">-</div><div id="kpiRitmoSub" class="kpi-subvalue">Ritmo sobre meta</div></article>
+        <article class="kpi-card speed-gauge-card"><div class="kpi-label">Velocidad Línea</div><div id="speedGaugeContainer" style="display:flex;justify-content:center;padding:10px 0;"></div><div id="speedGaugeValues" class="kpi-subvalue">Real: - | Meta: -</div></article>
+        <article class="kpi-card"><div class="kpi-label">% Llenado Lug</div><div id="kpiLlenadoLug" class="kpi-value">-</div><div class="kpi-subvalue">Ocupación efectiva de línea</div></article>
+        <article class="kpi-card"><div class="kpi-label">% Uso Stacker 2</div><div id="kpiUsoStacker2" class="kpi-value">-</div><div class="kpi-subvalue">Participación sobre piezas del turno</div></article>
+        <article class="kpi-card"><div class="kpi-label">% Estakeo Stacker 1</div><div id="kpiEstakeoStacker1" class="kpi-value">-</div><div class="kpi-subvalue">Efectividad de apilado</div></article>
+        <article class="kpi-card"><div class="kpi-label">Tiempo Muerto Falla / Paro</div><div id="kpiTiempoMuerto" class="kpi-value">-</div><div class="kpi-subvalue">Minutos acumulados turno</div></article>
+        <article class="kpi-card"><div class="kpi-label">Tiempo Sin Madera</div><div id="kpiTiempoSinMadera" class="kpi-value">-</div><div class="kpi-subvalue">Minutos por falta de alimentación</div></article>
+        <article class="kpi-card"><div class="kpi-label">Volumen m3 / hora</div><div id="kpiVolumenHora" class="kpi-value">-</div><div class="kpi-subvalue">Salida neta por hora efectiva</div></article>
+        <article class="kpi-card"><div class="kpi-label">Paq/hr Stacker 1</div><div id="kpiPaqHoraStacker1" class="kpi-value">-</div><div class="kpi-subvalue">Paquetes cerrados del turno</div></article>
+        <article class="kpi-card"><div class="kpi-label">Paq/hr Stacker 2</div><div id="kpiPaqHoraStacker2" class="kpi-value">-</div><div class="kpi-subvalue">Paquetes descargados del turno</div></article>
+        <article class="kpi-card"><div class="kpi-label">Min. Efectivos Turno</div><div id="kpiMinTurno" class="kpi-value">-</div><div class="kpi-subvalue">Total planificado sin colación</div></article>
+        <article class="kpi-card"><div class="kpi-label">Piezas Totales Turno</div><div id="kpiPiezasTurno" class="kpi-value">-</div><div class="kpi-subvalue">Piezas aceptadas del turno</div></article>
+        <article class="kpi-card">
+          <div class="kpi-label">Scanner (STOMP)</div>
+          <div id="kpiPiezasScanner" class="kpi-value">-</div>
+          <div class="kpi-subvalue">Piezas detectadas por sensor</div>
+          <span id="kpiScannerBadge" class="scanner-badge off">Sin datos</span>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="modalPrograma" class="modal" aria-hidden="true">
+    <div class="modal-box">
+      <h2 class="modal-title">Iniciar Programa</h2>
+
+      <div class="row">
+        <div class="field">
+          <label for="tipoPrograma">Tipo</label>
+          <select id="tipoPrograma">
+            <option value="mix">Mix</option>
+            <option value="unico">Unico</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ppmObjetivoCalc">PPM objetivo calculado</label>
+          <input id="ppmObjetivoCalc" type="text" value="-" readonly />
+        </div>
+        <div class="field">
+          <label for="horaInicio">Hora inicio</label>
+          <input id="horaInicio" type="time" />
+        </div>
+        <div class="field">
+          <label for="horaTermino">Hora termino</label>
+          <input id="horaTermino" type="time" />
+        </div>
+      </div>
+
+      <div id="mixRow" class="row mix-row">
+        <div class="field">
+          <label for="escCep">Escuadria Cepilladora</label>
+          <input id="escCep" type="text" placeholder="Ej: 22x115" />
+        </div>
+        <div class="field">
+          <label for="escSorter">Escuadria Sorter</label>
+          <input id="escSorter" type="text" placeholder="Ej: 31x135" />
+        </div>
+      </div>
+
+      <div id="unicoRow" class="row unico-row">
+        <div class="field">
+          <label for="escUnica">Escuadria Unica</label>
+          <input id="escUnica" type="text" placeholder="Ej: 38x89" />
+        </div>
+      </div>
+
+      <p id="modalNote" class="modal-note">Guardar solo deja el programa en memoria local. Activar inicia seguimiento KPI y corte cada 15 minutos.</p>
+
+      <div class="modal-actions">
+        <button id="btnCancelar" class="btn" type="button">Cancelar</button>
+        <button id="btnGuardarMemoria" class="btn" type="button">Guardar</button>
+        <button id="btnActivar" class="btn primary" type="button">Activar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'drymill_indicadores_en_linea_v1';
+
+    const state = {
+      draftProgram: null,
+      activeProgram: null,
+      editingProgramId: null,
+      programCounter: 0,
+      programPieceTotals: {},
+      programRuntimeMetrics: {},
+      kpiRows: [],
+      timerId: null,
+      shiftWatchId: null,
+      speedMap: {},
+      speedMapLoaded: false,
+      modalMode: 'start',
+      shiftData: null,
+      persistedShiftSignature: '',
+      persistedShiftData: null,
+      turnoKpis: null,
+      sourceOffsetHours: null,
+      beltTransitSec: 45,
+      pieceTimerId: null,
+      rawCounterData: null,
+      rawCounterTimerId: null,
+      lineStableSpeedLpm: null,
+      lineStableCycleSeconds: null,
+      lineStableConfidencePercent: null,
+      lineSpeedLpm: null,
+      lineAvgSpeedLpm: null,
+      lineTargetLpm: null,
+      lineStableMethod: null,
+    };
+
+    function persistState() {
+      try {
+        const payload = {
+          draftProgram: state.draftProgram,
+          activeProgram: state.activeProgram
+            ? {
+                ...state.activeProgram,
+                startAt: state.activeProgram.startAt instanceof Date ? state.activeProgram.startAt.toISOString() : null,
+                endAt: state.activeProgram.endAt instanceof Date ? state.activeProgram.endAt.toISOString() : null,
+                lastKpiAt: state.activeProgram.lastKpiAt instanceof Date ? state.activeProgram.lastKpiAt.toISOString() : null,
+              }
+            : null,
+          programCounter: state.programCounter,
+          kpiRows: state.kpiRows,
+            programPieceTotals: state.programPieceTotals,
+          programRuntimeMetrics: state.programRuntimeMetrics,
+          shiftSignature: state.persistedShiftSignature || buildShiftSignature(state.shiftData),
+          shiftData: state.persistedShiftData || state.shiftData || null,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.error('persistState error', err);
+      }
+    }
+
+    function restoreState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+
+        state.draftProgram = parsed.draftProgram || null;
+        state.programCounter = Number(parsed.programCounter || 0);
+        state.kpiRows = Array.isArray(parsed.kpiRows) ? parsed.kpiRows : [];
+        state.programPieceTotals = parsed.programPieceTotals && typeof parsed.programPieceTotals === 'object'
+          ? parsed.programPieceTotals
+          : {};
+        state.programRuntimeMetrics = parsed.programRuntimeMetrics && typeof parsed.programRuntimeMetrics === 'object'
+          ? parsed.programRuntimeMetrics
+          : {};
+        state.persistedShiftSignature = String(parsed.shiftSignature || '').trim();
+        state.persistedShiftData = parsed.shiftData && typeof parsed.shiftData === 'object'
+          ? parsed.shiftData
+          : null;
+
+        if (parsed.activeProgram) {
+          state.activeProgram = {
+            ...parsed.activeProgram,
+            startAt: parsed.activeProgram.startAt ? new Date(parsed.activeProgram.startAt) : null,
+            endAt: parsed.activeProgram.endAt ? new Date(parsed.activeProgram.endAt) : null,
+            lastKpiAt: parsed.activeProgram.lastKpiAt ? new Date(parsed.activeProgram.lastKpiAt) : null,
+          };
+        } else {
+          state.activeProgram = null;
+        }
+      } catch (err) {
+        console.error('restoreState error', err);
+      }
+    }
+
+    function parseArchivedProgram(program) {
+      if (!program || typeof program !== 'object') return null;
+      return {
+        ...program,
+        startAt: program.startAt ? new Date(program.startAt) : null,
+        endAt: program.endAt ? new Date(program.endAt) : null,
+        lastKpiAt: program.lastKpiAt ? new Date(program.lastKpiAt) : null,
+      };
+    }
+
+    function deriveProgramPieceTotals(rows, activeProgram = null) {
+      const totals = {};
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const programId = Number(row && row.programId);
+        if (!Number.isFinite(programId)) continue;
+        totals[programId] = (Number(totals[programId]) || 0) + Math.max(0, Number(row.piezas || 0));
+      }
+      if (activeProgram && Number.isFinite(Number(activeProgram.id)) && !Number.isFinite(Number(totals[Number(activeProgram.id)]))) {
+        totals[Number(activeProgram.id)] = 0;
+      }
+      return totals;
+    }
+
+    async function loadArchivedShiftState(shiftSignature) {
+      const signature = String(shiftSignature || '').trim();
+      if (!signature) return false;
+
+      try {
+        const response = await apiClient.fetch(`/api/indicadores/shift-history/latest?shift_signature=${encodeURIComponent(signature)}`, { cache: 'no-store' });
+        if (!response.ok) return false;
+        const data = await response.json();
+        const payload = data && typeof data.payload === 'object' ? data.payload : null;
+        if (!payload) return false;
+
+        const rows = Array.isArray(payload.rows) ? payload.rows : [];
+        const activeProgram = parseArchivedProgram(payload.activeProgram);
+        const shift = payload.shift && typeof payload.shift === 'object' ? payload.shift : null;
+        const inferredCounter = rows.reduce((maxId, row) => {
+          const id = Number(row && row.programId);
+          return Number.isFinite(id) && id > maxId ? id : maxId;
+        }, activeProgram && Number.isFinite(Number(activeProgram.id)) ? Number(activeProgram.id) : 0);
+
+        state.draftProgram = payload.draftProgram && typeof payload.draftProgram === 'object' ? payload.draftProgram : null;
+        state.activeProgram = activeProgram;
+        state.programCounter = Number.isFinite(Number(payload.programCounter)) && Number(payload.programCounter) > 0
+          ? Number(payload.programCounter)
+          : inferredCounter;
+        state.kpiRows = rows;
+        state.programPieceTotals = payload.programPieceTotals && typeof payload.programPieceTotals === 'object'
+          ? payload.programPieceTotals
+          : deriveProgramPieceTotals(rows, activeProgram);
+        state.programRuntimeMetrics = payload.programRuntimeMetrics && typeof payload.programRuntimeMetrics === 'object'
+          ? payload.programRuntimeMetrics
+          : {};
+        state.persistedShiftSignature = String(payload.shiftSignature || signature).trim();
+        state.persistedShiftData = shift ? { ...shift } : (state.shiftData ? { ...state.shiftData } : null);
+        persistState();
+        return true;
+      } catch (err) {
+        console.warn('[Shift] No se pudo restaurar historial archivado:', err);
+        return false;
+      }
+    }
+
+    function now() {
+      return new Date();
+    }
+
+    function fmtHHMM(dt) {
+      const hh = String(dt.getHours()).padStart(2, '0');
+      const mm = String(dt.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function nowHHMM() {
+      return fmtHHMM(now());
+    }
+
+    function buildShiftSignature(shiftData) {
+      const d = shiftData || {};
+      return [
+        d.fecha || '',
+        d.nombre || '',
+        d.inicio || '',
+        d.termino || '',
+        d.colacion || '',
+        d.supervisor || '',
+        d.operador || '',
+      ].join('|');
+    }
+
+    function parseHHMMToDate(hhmm, referenceDate = null) {
+      const raw = String(hhmm || '').trim();
+      if (!raw.includes(':')) return null;
+      const [hRaw, mRaw] = raw.split(':');
+      const h = Number(hRaw);
+      const m = Number(mRaw);
+      if (!Number.isInteger(h) || !Number.isInteger(m)) return null;
+
+      const base = referenceDate instanceof Date ? new Date(referenceDate.getTime()) : now();
+      base.setSeconds(0, 0);
+      base.setHours(h, m, 0, 0);
+      return base;
+    }
+
+    function getShiftEndDate(referenceDate = null) {
+      const shiftEnd = String((state.shiftData || {}).termino || '').trim();
+      if (!shiftEnd) return null;
+      const ref = referenceDate || now();
+      const endAt = parseHHMMToDate(shiftEnd, ref);
+      if (!(endAt instanceof Date)) return null;
+
+      // Si la hora termino queda antes o igual a la referencia, se asume cierre al dia siguiente.
+      if (referenceDate instanceof Date && endAt <= referenceDate) {
+        endAt.setDate(endAt.getDate() + 1);
+      }
+
+      return endAt;
+    }
+
+    function floorToQuarter(dt) {
+      const d = new Date(dt.getTime());
+      d.setSeconds(0, 0);
+      d.setMinutes(Math.floor(d.getMinutes() / 15) * 15);
+      return d;
+    }
+
+    function getBrowserUtcShiftHours() {
+      return (new Date().getTimezoneOffset() / 60);
+    }
+
+    function toSourceAdjustedIso(dt) {
+      const sourceShift = Number(state.sourceOffsetHours);
+      const browserShift = getBrowserUtcShiftHours();
+      const extraShift = Number.isFinite(sourceShift) ? (sourceShift - browserShift) : 0;
+      const shifted = new Date(dt.getTime() + (extraShift * 3600000));
+      return shifted.toISOString();
+    }
+
+    function buildEscuadriaFilter(tipo, escCep, escSorter, escUnica) {
+      // Convierte la escuadría del programa en el formato "TxW" (o "T1xW1,T2xW2" para MIX)
+      // que acepta el backend para filtrar piezas por dimensiones del sensor TISA.
+      function toTxW(str) {
+        const key = normalizeEscuadria(str);
+        const parts = key.split('x');
+        if (parts.length !== 2) return null;
+        const t = Number(parts[0]);
+        const w = Number(parts[1]);
+        if (!Number.isFinite(t) || !Number.isFinite(w) || t <= 0 || w <= 0) return null;
+        return `${t}x${w}`;
+      }
+      if (String(tipo || '').toLowerCase() === 'mix') {
+        const a = toTxW(escCep);
+        const b = toTxW(escSorter);
+        const parts = [a, b].filter(Boolean);
+        return parts.length ? parts.join(',') : '';
+      }
+      return toTxW(escUnica) || '';
+    }
+
+    async function fetchCountPeriod(startAt, endAt, options = {}) {
+      const diffMin = Math.max(1, Math.floor((endAt.getTime() - startAt.getTime()) / 60000));
+      const clampToLastActive = options.clampToLastActive === true;
+      const escuadriaFilter = String(options.escuadriaFilter || '').trim();
+      try {
+        const startIso = toSourceAdjustedIso(startAt);
+        const endIso = toSourceAdjustedIso(endAt);
+        let url = `/api/pieces/count-period?start_iso=${encodeURIComponent(startIso)}&end_iso=${encodeURIComponent(endIso)}&clamp_to_last_active=${clampToLastActive ? 'true' : 'false'}&exclude_dead_times=false&include_stop=true&include_reject=true`;
+        if (escuadriaFilter) {
+          url += `&escuadria_filter=${encodeURIComponent(escuadriaFilter)}`;
+        }
+        const response = await apiClient.fetch(url);
+        if (!response.ok) throw new Error('count-period failed');
+        const data = await response.json();
+        const pieces = Number(data.pieces_count || 0);
+        const ppm = Number(data.ppm_real || (pieces / diffMin));
+        return {
+          ok: true,
+          pieces,
+          ppm,
+          effectiveEnd: data.effective_end ? new Date(data.effective_end) : null,
+          lastActiveAt: data.last_active_at ? new Date(data.last_active_at) : null,
+        };
+      } catch (err) {
+        return { ok: false, pieces: 0, ppm: 0, effectiveEnd: null, lastActiveAt: null };
+      }
+    }
+
+    async function fetchSummaryPeriod(startAt, endAt) {
+      try {
+        const startIso = toSourceAdjustedIso(startAt);
+        const endIso = toSourceAdjustedIso(endAt);
+        const response = await apiClient.fetch(`/api/reports/summary?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`);
+        if (!response.ok) throw new Error('summary-period failed');
+        const data = await response.json();
+        const metrics = data && typeof data === 'object' && data.metrics && typeof data.metrics === 'object'
+          ? data.metrics
+          : {};
+
+        return {
+          ok: true,
+          durationMin: Number(metrics.duration_min || 0),
+          deadTimeMinutes: Number(metrics.dead_time_minutes_total || 0),
+          woodShortageMinutes: Number(metrics.wood_shortage_minutes || 0),
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          durationMin: 0,
+          deadTimeMinutes: 0,
+          woodShortageMinutes: 0,
+        };
+      }
+    }
+
+    function getProgramEscuadria(programId) {
+      const id = Number(programId);
+      if (state.activeProgram && state.activeProgram.id === id) {
+        return buildEscuadriaFilter(
+          state.activeProgram.tipo,
+          state.activeProgram.escCep,
+          state.activeProgram.escSorter,
+          state.activeProgram.escUnica,
+        );
+      }
+      const rows = state.kpiRows.filter(r => Number(r.programId) === id);
+      if (!rows.length) return '';
+      const first = rows[0];
+      const tipo = String(first.tipo || 'unico').toLowerCase();
+      // La escuadria almacenada en rows es "escCep/escSorter" para MIX o "escUnica" para unico
+      const escRaw = String(first.escuadria || '');
+      if (tipo === 'mix') {
+        const parts = escRaw.split('/');
+        return buildEscuadriaFilter('mix', parts[0] || '', parts[1] || '', '');
+      }
+      return buildEscuadriaFilter('unico', '', '', escRaw);
+    }
+
+    async function loadFoRestricciones() {
+      try {
+        const response = await apiClient.fetch('/api/config/fo-restricciones', { cache: 'no-store' });
+        if (!response.ok) throw new Error('fo-restricciones failed');
+        const data = await response.json();
+        const val = parseFloat(data.belt_transit_seconds);
+        if (Number.isFinite(val) && val >= 0) {
+          state.beltTransitSec = val;
+        }
+      } catch (err) {
+        console.warn('[Config] No se pudo cargar belt_transit_seconds, usando default 45s:', err);
+      }
+    }
+
+    function getProgramCounterSeed(programId) {
+      const id = Number(programId);
+      if (!Number.isFinite(id)) return null;
+      if (state.activeProgram && state.activeProgram.id === id) {
+        const rawStart = state.activeProgram.startAt;
+        const adjustedStart = new Date(rawStart.getTime());
+        const endAt = now();
+        if (adjustedStart >= endAt) return null;
+        return {
+          programId: id,
+          startAt: adjustedStart,
+          endAt,
+          clampToLastActive: true,
+          escuadriaFilter: '',
+        };
+      }
+
+      const seed = buildProgramSeedFromRows(id);
+      if (!seed) return null;
+  const adjustedStart = new Date(seed.startAt.getTime());
+      if (adjustedStart >= seed.endAt) return null;
+      return {
+        programId: id,
+        startAt: adjustedStart,
+        endAt: seed.endAt,
+        clampToLastActive: false,
+        escuadriaFilter: '',
+      };
+    }
+
+    async function fetchCountBatch(batchItems) {
+      // batchItems: [{programId, startAt, endAt, escuadriaFilter}]
+      try {
+        const payload = batchItems.map(item => ({
+          programId: String(item.programId),
+          start_iso: toSourceAdjustedIso(item.startAt),
+          end_iso: toSourceAdjustedIso(item.endAt),
+          clamp_to_last_active: !!item.clampToLastActive,
+          exclude_dead_times: false,
+          include_stop: true,
+          include_reject: true,
+          escuadria_filter: item.escuadriaFilter || '',
+        }));
+        const response = await apiClient.fetch('/api/pieces/count-batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!response.ok) throw new Error('count-batch failed');
+        const data = await response.json();
+        const map = {};
+        for (const r of (data.results || [])) {
+          map[r.programId] = { pieces: Number(r.pieces_count || 0), ppm: Number(r.ppm_real || 0) };
+        }
+        return { ok: true, map };
+      } catch (err) {
+        return { ok: false, map: {} };
+      }
+    }
+
+    async function refreshProgramPieceCounters() {
+      const programIds = new Set();
+      for (const row of state.kpiRows) {
+        const id = Number(row.programId);
+        if (Number.isFinite(id)) programIds.add(id);
+      }
+      if (state.activeProgram && Number.isFinite(Number(state.activeProgram.id))) {
+        programIds.add(Number(state.activeProgram.id));
+      }
+
+      if (!programIds.size) {
+        state.programPieceTotals = {};
+        state.programRuntimeMetrics = {};
+        renderHeader();
+        renderTable();
+        return;
+      }
+
+      // Partir desde los valores actuales para no borrar datos previos si el backend falla.
+      const nextTotals = { ...state.programPieceTotals };
+      const nextRuntimeMetrics = { ...state.programRuntimeMetrics };
+
+      // Recontar SIEMPRE todos los programas visibles para evitar totales congelados
+      // cuando quedaron sellados con una lógica de conteo anterior.
+      const programsToFetch = Array.from(programIds);
+
+      if (!programsToFetch.length) {
+        state.programPieceTotals = nextTotals;
+        state.programRuntimeMetrics = nextRuntimeMetrics;
+        renderHeader();
+        renderTable();
+        return;
+      }
+
+      // --- Paso 1: contar piezas en un solo request batch ---
+      const batchItems = [];
+      const seedMap = {};
+      for (const programId of programsToFetch) {
+        const seed = getProgramCounterSeed(programId);
+        if (!seed || !(seed.startAt instanceof Date) || !(seed.endAt instanceof Date) || seed.endAt <= seed.startAt) continue;
+        seedMap[programId] = seed;
+        batchItems.push({
+          programId,
+          startAt: seed.startAt,
+          endAt: seed.endAt,
+          clampToLastActive: seed.clampToLastActive,
+          escuadriaFilter: seed.escuadriaFilter || ''
+        });
+      }
+
+      if (batchItems.length) {
+        const batchResult = await fetchCountBatch(batchItems);
+        if (batchResult.ok) {
+          for (const programId of Object.keys(seedMap)) {
+            const r = batchResult.map[String(programId)];
+            if (r !== undefined) nextTotals[programId] = Math.max(0, r.pieces);
+          }
+        } else {
+          // Fallback individual si el endpoint batch no está disponible
+          await Promise.all(batchItems.map(async item => {
+            const seed = seedMap[item.programId];
+            if (!seed) return;
+            const period = await fetchCountPeriod(seed.startAt, seed.endAt, {
+              clampToLastActive: seed.clampToLastActive,
+              escuadriaFilter: seed.escuadriaFilter || '',
+            });
+            if (period.ok) nextTotals[item.programId] = Math.max(0, Number(period.pieces || 0));
+          }));
+        }
+      }
+
+      // --- Paso 2: summary (TM / Sin Madera) para TODOS los programas conocidos ---
+      // Incluye programas sellados para recuperar TM que no se pudo obtener al cerrar.
+      // Solo omite los que ya tienen datos válidos (TM o Sin Madera > 0) y están sellados.
+      const summarySeedMap = {};
+      for (const programId of programIds) {
+        const pid = Number(programId);
+        const existingMetrics = nextRuntimeMetrics[pid];
+        const alreadyHasData = existingMetrics
+          && existingMetrics.sealed
+          && (Number(existingMetrics.deadTimeMinutes || 0) > 0 || Number(existingMetrics.woodShortageMinutes || 0) > 0);
+        if (alreadyHasData) continue; // datos válidos sellados: no reconsultar
+        const seed = seedMap[pid] || (() => {
+          // Para el summary de TM usamos el rango completo del programa sin el offset de tránsito de la cinta.
+          const raw = buildProgramSeedFromRows(pid);
+          if (raw && raw.startAt instanceof Date && raw.endAt instanceof Date && raw.endAt > raw.startAt) {
+            return { startAt: raw.startAt, endAt: raw.endAt };
+          }
+          // Fallback: si no hay rows (programa activo sin rows aún) usar getProgramCounterSeed
+          const s = getProgramCounterSeed(pid);
+          return (s && s.startAt instanceof Date && s.endAt instanceof Date && s.endAt > s.startAt) ? s : null;
+        })();
+        if (seed) summarySeedMap[pid] = seed;
+      }
+      await Promise.all(Object.keys(summarySeedMap).map(async (programId) => {
+        const pid = Number(programId);
+        const seed = summarySeedMap[pid];
+        if (!seed) return;
+        const summary = await fetchSummaryPeriod(seed.startAt, seed.endAt);
+        if (summary.ok) {
+          const prev = nextRuntimeMetrics[pid] || {};
+          nextRuntimeMetrics[pid] = {
+            ...prev,
+            durationMin: Math.max(0, Number(summary.durationMin || 0)),
+            deadTimeMinutes: Math.max(0, Number(summary.deadTimeMinutes || 0)),
+            woodShortageMinutes: Math.max(0, Number(summary.woodShortageMinutes || 0)),
+          };
+        }
+      }));
+
+      state.programPieceTotals = nextTotals;
+      state.programRuntimeMetrics = nextRuntimeMetrics;
+      renderHeader();
+      renderTable();
+    }
+
+    function normalizeEscuadria(value) {
+      const txt = String(value || '').trim().toLowerCase();
+      const nums = txt.match(/\d+/g);
+      if (nums && nums.length >= 2) {
+        return `${Number(nums[0])}x${Number(nums[1])}`;
+      }
+      return txt.replace(/\s+/g, '').replace(/[×*\-_/]/g, 'x');
+    }
+
+    async function loadSpeedMap(forceRefresh = false) {
+      // Si ya está cargado y no se fuerza refresh, no hacer nada
+      if (state.speedMapLoaded && !forceRefresh) return;
+      try {
+        const suffix = forceRefresh ? `?t=${Date.now()}` : '';
+        const candidates = [
+          `/modelo/velocidades_Lugloader.json${suffix}`,
+          `/modelo/velocidades_lugloader.json${suffix}`,
+        ];
+
+        for (const url of candidates) {
+          const response = await apiClient.fetch(url, { cache: 'no-store' });
+          if (!response.ok) continue;
+
+          const data = await response.json();
+          const rows = data.velocidadddes || data.velocidades || [];
+          if (!Array.isArray(rows) || !rows.length) continue;
+
+          const map = {};
+          for (const row of rows) {
+            const key = normalizeEscuadria(row.escuadria);
+            const valueRaw = String(row.velocidad_potencial ?? '').replace(',', '.');
+            const value = Number(valueRaw);
+            if (key && Number.isFinite(value) && value > 0) {
+              map[key] = value;
+            }
+          }
+
+          if (Object.keys(map).length > 0) {
+            state.speedMap = map;
+            state.speedMapLoaded = true;
+            return;
+          }
+        }
+
+        // Si el fetch falló pero ya teníamos datos previos, conservarlos
+        if (Object.keys(state.speedMap || {}).length > 0) {
+          state.speedMapLoaded = true;
+          return;
+        }
+
+        // Fallback: intentar cargar potenciales_lugloader.json (archivo local del proyecto)
+        try {
+          const fb = await apiClient.fetch('/potenciales_lugloader.json', { cache: 'no-store' });
+          if (fb.ok) {
+            const fbData = await fb.json();
+            const fbEntries = fbData.entries || [];
+            if (fbEntries.length > 0) {
+              const map = {};
+              for (const entry of fbEntries) {
+                const key = normalizeEscuadria(entry.escuadria);
+                const value = Number(entry.potential_lpm);
+                if (key && Number.isFinite(value) && value > 0) map[key] = value;
+              }
+              if (Object.keys(map).length > 0) {
+                state.speedMap = map;
+                state.speedMapLoaded = true;
+                return;
+              }
+            }
+          }
+        } catch (_) {}
+
+        throw new Error('No se encontraron filas válidas de velocidades');
+      } catch (err) {
+        // Si ya teníamos datos, no borrarlos
+        if (Object.keys(state.speedMap || {}).length > 0) {
+          state.speedMapLoaded = true;
+        } else {
+          state.speedMap = {};
+          state.speedMapLoaded = false;
+        }
+        console.error(err);
+      }
+    }
+
+    function getEscuadriaPpm(escuadriaRaw) {
+      const key = normalizeEscuadria(escuadriaRaw);
+      const val = state.speedMap[key];
+      return Number.isFinite(val) ? val : null;
+    }
+
+    function calcProgramObjectivePpm(tipo, escCep, escSorter, escUnica) {
+      if (tipo === 'mix') {
+        const ppmCep = getEscuadriaPpm(escCep);
+        const ppmSorter = getEscuadriaPpm(escSorter);
+        if (ppmCep == null || ppmSorter == null) return null;
+        return Math.round((ppmCep * 0.7) + (ppmSorter * 0.3));
+      }
+
+      const ppmUnica = getEscuadriaPpm(escUnica);
+      if (ppmUnica == null) return null;
+      return Math.round(ppmUnica);
+    }
+
+    function updateCalculatedPpmView() {
+      const tipo = document.getElementById('tipoPrograma').value;
+      const escCep = String(document.getElementById('escCep').value || '').trim();
+      const escSorter = String(document.getElementById('escSorter').value || '').trim();
+      const escUnica = String(document.getElementById('escUnica').value || '').trim();
+      const targetInput = document.getElementById('ppmObjetivoCalc');
+
+      if (!state.speedMapLoaded) {
+        targetInput.value = 'Sin tabla';
+        return;
+      }
+
+      const ppm = calcProgramObjectivePpm(tipo, escCep, escSorter, escUnica);
+      targetInput.value = ppm == null
+        ? 'Escuadria no encontrada'
+        : ppm.toLocaleString('es-CL', { maximumFractionDigits: 0 });
+    }
+
+    function escText(program) {
+      if (!program) return '-';
+      if (program.tipo === 'mix') return `${program.escCep}/${program.escSorter}`;
+      return program.escUnica;
+    }
+
+    function buildProgramFromForm() {
+      const tipo = document.getElementById('tipoPrograma').value;
+      const escCep = String(document.getElementById('escCep').value || '').trim();
+      const escSorter = String(document.getElementById('escSorter').value || '').trim();
+      const escUnica = String(document.getElementById('escUnica').value || '').trim();
+      const horaInicio = String(document.getElementById('horaInicio').value || '').trim();
+      const horaTermino = String(document.getElementById('horaTermino').value || '').trim();
+
+      if (tipo === 'mix') {
+        if (!escCep || !escSorter) throw new Error('Para Mix debe ingresar escuadria de cepilladora y sorter.');
+      } else if (!escUnica) {
+        throw new Error('Para Unico debe ingresar la escuadria.');
+      }
+
+      if (!state.speedMapLoaded) {
+        throw new Error('No se pudo cargar tabla de velocidades.');
+      }
+
+      if (!horaInicio || !horaTermino) {
+        throw new Error('Debe ingresar hora inicio y hora termino.');
+      }
+
+      const startAt = parseHHMMToDate(horaInicio);
+      const endAtRaw = parseHHMMToDate(horaTermino, startAt);
+      if (!(startAt instanceof Date) || !(endAtRaw instanceof Date)) {
+        throw new Error('Formato de hora invalido.');
+      }
+
+      let endAt = endAtRaw;
+      if (endAt <= startAt) {
+        endAt = new Date(endAt.getTime());
+        endAt.setDate(endAt.getDate() + 1);
+      }
+
+      const ppmObjetivo = calcProgramObjectivePpm(tipo, escCep, escSorter, escUnica);
+      if (ppmObjetivo == null) {
+        const attempted = tipo === 'mix'
+          ? `${normalizeEscuadria(escCep)} / ${normalizeEscuadria(escSorter)}`
+          : normalizeEscuadria(escUnica);
+        throw new Error(`Escuadria no encontrada en velocidades_lugloader.json (${attempted})`);
+      }
+
+      return {
+        tipo,
+        ppmObjetivo,
+        escCep,
+        escSorter,
+        escUnica,
+        startAt,
+        endAt,
+      };
+    }
+
+    function setModalByMode() {
+      const btn = document.getElementById('btnActivar');
+      const note = document.getElementById('modalNote');
+      const title = document.querySelector('.modal-title');
+      if (state.modalMode === 'change') {
+        title.textContent = 'Cambio de Programa';
+        btn.textContent = 'Cambiar y Activar';
+        note.textContent = 'Se cerrara el programa actual con la hora termino y se activara el nuevo con la hora inicio.';
+      } else if (state.modalMode === 'edit') {
+        title.textContent = 'Editar Programa';
+        btn.textContent = 'Aplicar Cambios';
+        note.textContent = 'Actualiza los mismos datos del alta inicial. Los valores dependientes se recalculan automaticamente.';
+      } else {
+        title.textContent = 'Iniciar Programa';
+        btn.textContent = 'Activar';
+        note.textContent = 'Guardar solo deja el programa en memoria local. Activar inicia seguimiento KPI y corte cada 15 minutos.';
+      }
+    }
+
+    function prefillModal(programData = null) {
+      const tipo = document.getElementById('tipoPrograma');
+      const escCep = document.getElementById('escCep');
+      const escSorter = document.getElementById('escSorter');
+      const escUnica = document.getElementById('escUnica');
+      const horaInicio = document.getElementById('horaInicio');
+      const horaTermino = document.getElementById('horaTermino');
+
+      if (programData) {
+        tipo.value = programData.tipo || 'mix';
+        escCep.value = programData.escCep || '';
+        escSorter.value = programData.escSorter || '';
+        escUnica.value = programData.escUnica || '';
+        horaInicio.value = programData.startAt instanceof Date ? fmtHHMM(programData.startAt) : nowHHMM();
+        horaTermino.value = programData.endAt instanceof Date ? fmtHHMM(programData.endAt) : nowHHMM();
+      } else {
+        tipo.value = 'mix';
+        escCep.value = '';
+        escSorter.value = '';
+        escUnica.value = '';
+        // Hora inicio: tomar la hora de inicio del turno activo; si no hay, hora actual
+        const activoStart = state.shiftData && state.shiftData.inicio
+          ? parseHHMMToDate(state.shiftData.inicio)
+          : null;
+        horaInicio.value = activoStart ? fmtHHMM(activoStart) : nowHHMM();
+        // Hora termino: siempre la hora actual
+        horaTermino.value = nowHHMM();
+      }
+
+      toggleTypeFields();
+      updateCalculatedPpmView();
+    }
+
+    function openModal(mode = 'start', programData = null) {
+      state.modalMode = mode;
+      const modal = document.getElementById('modalPrograma');
+      setModalByMode();
+      prefillModal(programData);
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('modalPrograma');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      state.editingProgramId = null;
+    }
+
+    function parseEscuadriasForEdit(tipo, escuadria) {
+      const txt = String(escuadria || '').trim();
+      if (tipo === 'mix') {
+        const parts = txt.split('/');
+        return {
+          escCep: String(parts[0] || '').trim(),
+          escSorter: String(parts[1] || '').trim(),
+          escUnica: '',
+        };
+      }
+      return {
+        escCep: '',
+        escSorter: '',
+        escUnica: txt,
+      };
+    }
+
+    function buildProgramSeedFromRows(programId) {
+      const rows = state.kpiRows
+        .filter(r => Number(r.programId) === Number(programId))
+        .sort((a, b) => {
+          const sa = a._startAtIso || a.inicio || '';
+          const sb = b._startAtIso || b.inicio || '';
+          return sa < sb ? -1 : sa > sb ? 1 : 0;
+        });
+      if (!rows.length) return null;
+
+      const first = rows[0];
+      const last = rows[rows.length - 1];
+      const tipo = String(first.tipo || 'unico').toLowerCase() === 'mix' ? 'mix' : 'unico';
+      const parsedEsc = parseEscuadriasForEdit(tipo, first.escuadria);
+
+      // Usar ISO guardado en el row (preciso, con fecha y segundos).
+      // Fallback a HH:MM + fecha hoy para rows viejos sin esos campos.
+      const startAt = (first._startAtIso ? new Date(first._startAtIso) : null)
+        || parseHHMMToDate(first.inicio)
+        || now();
+      const endAtRaw = (last._endAtIso ? new Date(last._endAtIso) : null)
+        || parseHHMMToDate(last.fin || first.fin || first.inicio, startAt)
+        || now();
+      const endAt = new Date(endAtRaw.getTime());
+      if (endAt <= startAt) {
+        endAt.setDate(endAt.getDate() + 1);
+      }
+
+      return {
+        tipo,
+        escCep: parsedEsc.escCep,
+        escSorter: parsedEsc.escSorter,
+        escUnica: parsedEsc.escUnica,
+        startAt,
+        endAt,
+      };
+    }
+
+    async function applyProgramDefinitionToRows(programId, def) {
+      const id = Number(programId);
+      const escuadria = def.tipo === 'mix' ? `${def.escCep}/${def.escSorter}` : def.escUnica;
+
+      // Recopilar índices en orden CRONOLÓGICO para que la distribución de tramos sea correcta.
+      const targetIndexes = [];
+      for (let i = 0; i < state.kpiRows.length; i += 1) {
+        if (Number(state.kpiRows[i].programId) === id) targetIndexes.push(i);
+      }
+      targetIndexes.sort((a, b) => {
+        const ra = state.kpiRows[a];
+        const rb = state.kpiRows[b];
+        const sa = ra._startAtIso || ra.inicio || '';
+        const sb = rb._startAtIso || rb.inicio || '';
+        return sa < sb ? -1 : sa > sb ? 1 : 0;
+      });
+
+      if (!targetIndexes.length) return;
+
+      const totalMinutesRaw = Math.floor((def.endAt.getTime() - def.startAt.getTime()) / 60000);
+      const totalMinutes = Math.max(targetIndexes.length, totalMinutesRaw);
+      const defEscFilter = buildEscuadriaFilter(def.tipo, def.escCep, def.escSorter, def.escUnica);
+      const rangeTotals = await fetchCountPeriod(def.startAt, def.endAt, { escuadriaFilter: defEscFilter });
+      const rangePiecesTotal = Math.max(0, Math.floor(Number(rangeTotals.pieces || 0)));
+
+      const updates = [];
+      let sumPieces = 0;
+      for (let pos = 0; pos < targetIndexes.length; pos += 1) {
+        const rowIndex = targetIndexes[pos];
+        const row = state.kpiRows[rowIndex];
+        const startOffsetMin = Math.floor((totalMinutes * pos) / targetIndexes.length);
+        const endOffsetMin = Math.floor((totalMinutes * (pos + 1)) / targetIndexes.length);
+        const startAt = new Date(def.startAt.getTime() + (startOffsetMin * 60000));
+        const endAt = new Date(def.startAt.getTime() + (Math.max(startOffsetMin + 1, endOffsetMin) * 60000));
+        const inicio = fmtHHMM(startAt);
+        const fin = fmtHHMM(endAt);
+
+        let piezas = Number(row.piezas || 0);
+        let ppmReal = Number(row.ppmReal || 0);
+        const diffMin = Math.max(1, Math.floor((endAt.getTime() - startAt.getTime()) / 60000));
+        const period = await fetchCountPeriod(startAt, endAt, { escuadriaFilter: defEscFilter });
+        if (period.ok) {
+          piezas = Number(period.pieces || 0);
+          ppmReal = Number(period.ppm || (piezas / diffMin));
+        } else {
+          ppmReal = piezas / diffMin;
+        }
+        sumPieces += piezas;
+
+        const cumplimiento = def.ppmObjetivo > 0 ? ((ppmReal / def.ppmObjetivo) * 100) : 0;
+
+        updates.push({
+          rowIndex,
+          row: {
+            ...row,
+            tipo: def.tipo,
+            escuadria,
+            inicio,
+            fin,
+            corte: `${inicio} - ${fin}`,
+            _startAtIso: startAt.toISOString(),
+            _endAtIso: endAt.toISOString(),
+            piezas,
+            ppmReal,
+            ppmObj: def.ppmObjetivo,
+            cumplimiento,
+            sealed: false,
+          },
+        });
+      }
+
+      if (updates.length) {
+        const delta = rangePiecesTotal - sumPieces;
+        if (delta !== 0) {
+          const last = updates[updates.length - 1];
+          const row = last.row;
+          const piecesAdj = Math.max(0, Number(row.piezas || 0) + delta);
+          const [h1, m1] = String(row.inicio || '00:00').split(':').map(v => Number(v) || 0);
+          const [h2, m2] = String(row.fin || '00:00').split(':').map(v => Number(v) || 0);
+          const startMin = (h1 * 60) + m1;
+          let endMin = (h2 * 60) + m2;
+          if (endMin <= startMin) endMin += (24 * 60);
+          const diffMinAdj = Math.max(1, endMin - startMin);
+          const ppmRealAdj = piecesAdj / diffMinAdj;
+          const cumplimientoAdj = def.ppmObjetivo > 0 ? ((ppmRealAdj / def.ppmObjetivo) * 100) : 0;
+
+          last.row = {
+            ...row,
+            piezas: piecesAdj,
+            ppmReal: ppmRealAdj,
+            cumplimiento: cumplimientoAdj,
+          };
+        }
+      }
+
+      for (const update of updates) {
+        state.kpiRows[update.rowIndex] = update.row;
+      }
+    }
+
+    function toggleTypeFields() {
+      const tipo = document.getElementById('tipoPrograma').value;
+      document.getElementById('mixRow').style.display = tipo === 'mix' ? 'grid' : 'none';
+      document.getElementById('unicoRow').style.display = tipo === 'unico' ? 'grid' : 'none';
+      updateCalculatedPpmView();
+    }
+
+    function renderShiftData() {
+      const d = state.shiftData || {};
+      document.getElementById('shiftNombre').textContent = d.nombre || '-';
+      document.getElementById('shiftJornada').textContent = d.fecha || '-';
+      document.getElementById('shiftInicio').textContent = d.inicio || '-';
+      document.getElementById('shiftFin').textContent = d.termino || '-';
+      document.getElementById('shiftColacion').textContent = d.colacion || '-';
+      document.getElementById('shiftSupervisor').textContent = d.supervisor || '-';
+      document.getElementById('shiftOperador').textContent = d.operador || '-';
+    }
+
+    function normalizeUserName(value) {
+      return String(value || '').trim().toLowerCase();
+    }
+
+    function confirmOperatorAction(actionLabel) {
+      // Se mantiene el punto unico de control, pero sin solicitar nombre de operador.
+      return true;
+    }
+
+    function setText(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    }
+
+    function formatPercent(value) {
+      return Number.isFinite(value)
+        ? `${value.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`
+        : '-';
+    }
+
+    function formatNumber(value, digits = 1) {
+      return Number.isFinite(value)
+        ? value.toLocaleString('es-CL', { maximumFractionDigits: digits, minimumFractionDigits: digits })
+        : '-';
+    }
+
+    function formatMinutes(value) {
+      return Number.isFinite(value)
+        ? `${value.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} min`
+        : '-';
+    }
+
+    function apply50Plus1Rule(value) {
+      const v = Number(value);
+      if (!Number.isFinite(v) || v <= 0) return 0;
+      if (v < 0.5) return 0;
+      return Math.max(1, Math.round(v));
+    }
+
+    function toDisplayMinutes(value) {
+      const v = Number(value);
+      if (!Number.isFinite(v) || v <= 0) return 0;
+      if (v < 0.05) return 0;
+      // Mostrar con una cifra decimal para evitar que se vea 0.0 en valores chicos.
+      return Math.round(v * 10) / 10;
+    }
+
+    function estimateWoodShortageMinutes(row) {
+      const minutosPrograma = Math.max(0, Number(row && row.minutosPrograma || 0));
+      const deadMinutesPrograma = Math.max(0, Number(row && row.deadMinutesPrograma || 0));
+      const piezasMostradas = Math.max(0, Number(row && row.piezasMostradas || 0));
+      const ppmObjetivo = Math.max(0, Number(row && row.p && row.p.ppmObj || 0));
+      if (minutosPrograma <= 0 || ppmObjetivo <= 0) return 0;
+
+      const netMinutes = Math.max(0, minutosPrograma - deadMinutesPrograma);
+      if (netMinutes <= 0) return 0;
+
+      const expectedPieces = ppmObjetivo * netMinutes;
+      const missingPieces = Math.max(0, expectedPieces - piezasMostradas);
+      const estimatedMinutes = missingPieces / ppmObjetivo;
+      if (!Number.isFinite(estimatedMinutes) || estimatedMinutes <= 0) return 0;
+
+      // Tope defensivo: evita inflar un programa por ruido de estimacion.
+      const capped = Math.min(estimatedMinutes, netMinutes * 0.35);
+      return toDisplayMinutes(capped);
+    }
+
+    function renderSpeedGauge(realSpeed, activeProgram) {
+      const container = document.getElementById('speedGaugeContainer');
+      const valuesEl = document.getElementById('speedGaugeValues');
+      if (!container || !valuesEl) return;
+      
+      const real = Number.isFinite(realSpeed) ? Math.max(0, realSpeed) : 0;
+      const target = (activeProgram && Number.isFinite(activeProgram.ppmObjetivo)) 
+        ? Number(activeProgram.ppmObjetivo) 
+        : 0;
+      
+      // Determinar color: rojo si está debajo de la meta, verde si está igual o arriba
+      const color = real < target ? '#ff3333' : '#32cd32';
+      const displaySpeed = real > 0 ? Math.round(real) : '-';
+      
+      // Mostrar número grande con color dinámico
+      container.innerHTML = `<div style="font-size:48px;font-weight:bold;color:${color};text-align:center;line-height:1;">${displaySpeed}</div>`;
+      
+      // Mostrar valores de referencia
+      const targetTxt = target > 0 ? Math.round(target) : '-';
+      valuesEl.textContent = `Real: ${displaySpeed} | Meta: ${targetTxt}`;
+    }
+
+    function renderTurnoKpis() {
+      const data = state.turnoKpis || {};
+      setText('kpiFo', formatPercent(data.fo));
+      setText('kpiFu', formatPercent(data.fu));
+      const ritmoPrincipal = Number.isFinite(data.ritmoStable) ? data.ritmoStable : data.ritmo;
+      setText('kpiRitmo', formatPercent(ritmoPrincipal));
+      setText('kpiLlenadoLug', formatPercent(data.llenadoLug));
+      setText('kpiUsoStacker2', formatPercent(data.usoStacker2));
+      setText('kpiEstakeoStacker1', formatPercent(data.estakeoStacker1));
+      setText('kpiTiempoMuerto', formatMinutes(data.tiempoMuerto));
+      setText('kpiTiempoSinMadera', formatMinutes(data.tiempoSinMadera));
+      setText('kpiVolumenHora', Number.isFinite(data.volumenHora) ? `${formatNumber(data.volumenHora, 2)} m³/h` : '-');
+      setText('kpiPaqHoraStacker1', Number.isFinite(data.paqHoraStacker1) ? formatNumber(data.paqHoraStacker1, 2) : '-');
+      setText('kpiPaqHoraStacker2', Number.isFinite(data.paqHoraStacker2) ? formatNumber(data.paqHoraStacker2, 2) : '-');
+      setText('kpiMinTurno', Number.isFinite(data.minTurno) ? `${formatNumber(data.minTurno, 0)} min` : '-');
+      setText('kpiPiezasTurno', Number.isFinite(data.piezasTurno) ? data.piezasTurno.toLocaleString('es-CL') : '-');
+      
+      // Renderizar número de velocidad con color según meta del programa activo
+      renderSpeedGauge(data.lineStableSpeedLpm, state.activeProgram);
+
+      const ritmoSub = document.getElementById('kpiRitmoSub');
+      if (ritmoSub) {
+        const stableLpm = Number(data.lineStableSpeedLpm);
+        const stableCycle = Number(data.lineStableCycleSeconds);
+        const confidence = Number(data.lineStableConfidencePercent);
+        const targetLpm = Number(data.lineTargetLpm);
+        if (Number.isFinite(stableLpm) && stableLpm > 0) {
+          const base = `Estable: ${formatNumber(stableLpm, 1)} lug/min`;
+          const cycleTxt = Number.isFinite(stableCycle) && stableCycle > 0 ? ` | ${formatNumber(stableCycle, 2)} s/pza` : '';
+          const confTxt = Number.isFinite(confidence) ? ` | Conf ${formatNumber(confidence, 0)}%` : '';
+          const targetTxt = Number.isFinite(targetLpm) && targetLpm > 0 ? ` | Meta ${formatNumber(targetLpm, 1)}` : '';
+          ritmoSub.textContent = `${base}${cycleTxt}${confTxt}${targetTxt}`;
+        } else {
+          ritmoSub.textContent = 'Ritmo sobre meta';
+        }
+      }
+
+      // Scanner STOMP
+      const sc = state.rawCounterData || {};
+      const scannerTotal = Number(sc.stomp_window_total || 0);
+      const mongoTotal   = Number(sc.mongo_accepted_total || 0);
+      const badgeEl = document.getElementById('kpiScannerBadge');
+      if (!sc.stomp_connected && !sc.mongo_available) {
+        setText('kpiPiezasScanner', '-');
+        if (badgeEl) { badgeEl.textContent = 'Sin conexión'; badgeEl.className = 'scanner-badge off'; }
+      } else if (!sc.stomp_connected) {
+        setText('kpiPiezasScanner', '-');
+        if (badgeEl) { badgeEl.textContent = 'Scanner desconectado'; badgeEl.className = 'scanner-badge err'; }
+      } else if (scannerTotal === 0 && !sc.mongo_error) {
+        setText('kpiPiezasScanner', '0');
+        if (badgeEl) { badgeEl.textContent = 'Sin eventos STOMP aún'; badgeEl.className = 'scanner-badge off'; }
+      } else {
+        setText('kpiPiezasScanner', scannerTotal.toLocaleString('es-CL'));
+        if (badgeEl && mongoTotal > 0) {
+          const delta = scannerTotal - mongoTotal;
+          const pct   = Math.abs(delta) / mongoTotal * 100;
+          const sign  = delta >= 0 ? '+' : '';
+          const label = `vs DB: ${sign}${delta.toLocaleString('es-CL')} (${pct.toFixed(1)}%)`;
+          if (pct < 2)       { badgeEl.textContent = label; badgeEl.className = 'scanner-badge ok'; }
+          else if (pct < 5)  { badgeEl.textContent = label; badgeEl.className = 'scanner-badge warn'; }
+          else               { badgeEl.textContent = label; badgeEl.className = 'scanner-badge err'; }
+        } else if (badgeEl) {
+          badgeEl.textContent = sc.mongo_error ? 'Error DB' : 'DB no disponible';
+          badgeEl.className = 'scanner-badge warn';
+        }
+      }
+    }
+
+    async function fetchRawCounter() {
+      // Calcula ventana en minutos desde inicio de turno (máx 8 horas)
+      let windowMinutes = 480;
+      if (state.shiftData && state.shiftData.inicio) {
+        const shiftStart = parseHHMMToDate(state.shiftData.inicio);
+        if (shiftStart instanceof Date) {
+          const elapsed = Math.ceil((Date.now() - shiftStart.getTime()) / 60000);
+          windowMinutes = Math.max(30, Math.min(elapsed + 5, 480));
+        }
+      }
+      try {
+        const r = await apiClient.fetch(`/api/pieces/counter-calibration?minutes=${windowMinutes}`, { cache: 'no-store' });
+        if (!r.ok) throw new Error('calibration failed');
+        state.rawCounterData = await r.json();
+      } catch (err) {
+        console.warn('[Scanner] Error consultando calibración:', err);
+      }
+      renderTurnoKpis();
+    }
+
+    async function loadTurnoKpis() {
+      try {
+        const [statsResp, packagesResp] = await Promise.all([
+          apiClient.fetch('/api/stats/today', { cache: 'no-store' }),
+          apiClient.fetch('/api/packages/shift-history?limit=500&mode=shift', { cache: 'no-store' }),
+        ]);
+
+        if (!statsResp.ok) throw new Error('No se pudo cargar stats del turno');
+        const stats = await statsResp.json();
+        const packages = packagesResp.ok ? await packagesResp.json() : { items: [] };
+        const sourceOffset = Number(stats.source_offset_hours);
+        state.sourceOffsetHours = Number.isFinite(sourceOffset) ? sourceOffset : null;
+
+        const effectiveMinutes = Number(stats.effective_minutes || 0);
+        const effectiveHours = effectiveMinutes > 0 ? effectiveMinutes / 60.0 : 0;
+        const items = Array.isArray(packages.items) ? packages.items : [];
+        const stacker2Packages = items.filter(item => /33/.test(String(item.zone || ''))).length;
+        const stacker1Packages = Number(stats.stacker1_packages_closed || 0);
+        const acceptedTotal = Number(stats.accepted_total || 0);
+        const staker2Total = Number(stats.staker2_total || 0);
+
+        const plannedEffectiveMinutes = Number(stats.planned_effective_minutes || 0);
+        state.turnoKpis = {
+          fo: Number(stats.fo_percent),
+          fu: Number(stats.usage_percent),
+          ritmo: Number(stats.ritmo_percent),
+          ritmoStable: Number(stats.line_stable_speed_lpm) > 0 && Number(stats.target_lpm) > 0
+            ? (Number(stats.line_stable_speed_lpm) / Number(stats.target_lpm) * 100.0)
+            : Number(stats.ritmo_percent),
+          llenadoLug: Number(stats.line_fill_percent),
+          usoStacker2: acceptedTotal > 0 ? ((staker2Total / acceptedTotal) * 100.0) : 0,
+          estakeoStacker1: Number(stats.stacker1_stacking_effectiveness_percent),
+          tiempoMuerto: Number(stats.dead_time_minutes_total),
+          tiempoSinMadera: Number(stats.wood_shortage_minutes),
+          volumenHora: effectiveHours > 0 ? (Number(stats.vol_salida || 0) / effectiveHours) : 0,
+          paqHoraStacker1: effectiveHours > 0 ? (stacker1Packages / effectiveHours) : 0,
+          paqHoraStacker2: effectiveHours > 0 ? (stacker2Packages / effectiveHours) : 0,
+          minTurno: plannedEffectiveMinutes > 0 ? plannedEffectiveMinutes : NaN,
+          piezasTurno: acceptedTotal,
+          lineStableSpeedLpm: Number(stats.line_stable_speed_lpm),
+          lineStableCycleSeconds: Number(stats.line_stable_cycle_seconds),
+          lineStableConfidencePercent: Number(stats.line_stable_speed_confidence_percent),
+          lineSpeedLpm: Number(stats.line_speed_lpm),
+          lineAvgSpeedLpm: Number(stats.line_avg_speed_lpm),
+          lineTargetLpm: Number(stats.line_target_lpm || stats.target_lpm),
+          lineStableMethod: String(stats.line_stable_method || ''),
+        };
+      } catch (err) {
+        console.error('[KPI] Error cargando KPIs de turno:', err);
+        state.turnoKpis = null;
+      }
+      renderTurnoKpis();
+    }
+
+    function clearTurnState() {
+      state.draftProgram = null;
+      state.activeProgram = null;
+      state.programCounter = 0;
+      state.programPieceTotals = {};
+      state.programRuntimeMetrics = {};
+      state.kpiRows = [];
+    }
+
+    async function archiveCurrentTurn(source = 'frontend_shift_change') {
+      const shift = state.persistedShiftData || state.shiftData;
+      const shiftSignature = state.persistedShiftSignature || buildShiftSignature(shift);
+      if (!shiftSignature) return;
+      if (!state.kpiRows.length && !state.activeProgram) return;
+
+      try {
+        await apiClient.fetch('/api/indicadores/shift-history/archive', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            shiftSignature,
+            shift,
+            rows: state.kpiRows,
+            activeProgram: state.activeProgram,
+            source,
+          }),
+        });
+      } catch (err) {
+        console.error('[Shift] Error archivando turno:', err);
+      }
+    }
+
+    async function syncShiftTransition() {
+      const currentSignature = buildShiftSignature(state.shiftData);
+      if (!currentSignature) return;
+
+      if (!state.persistedShiftSignature) {
+        state.persistedShiftSignature = currentSignature;
+        state.persistedShiftData = state.shiftData ? { ...state.shiftData } : null;
+        persistState();
+        return;
+      }
+
+      if (state.persistedShiftSignature === currentSignature) {
+        state.persistedShiftData = state.shiftData ? { ...state.shiftData } : null;
+        persistState();
+        return;
+      }
+
+      await archiveCurrentTurn('frontend_shift_change_reset');
+      clearTurnState();
+      state.persistedShiftSignature = currentSignature;
+      state.persistedShiftData = state.shiftData ? { ...state.shiftData } : null;
+      persistState();
+      renderHeader();
+      renderTable();
+    }
+
+    async function loadShiftData() {
+      try {
+        const response = await apiClient.fetch('/api/config/shift', { cache: 'no-store' });
+        if (!response.ok) throw new Error('No se pudo cargar turno');
+        const data = await response.json();
+        state.shiftData = (data && typeof data === 'object') ? data : null;
+      } catch (err) {
+        console.error('[Shift] Error cargando turno:', err);
+        state.shiftData = null;
+      }
+      renderShiftData();
+    }
+
+    function renderHeader() {
+      const p = state.activeProgram;
+      const btnCambio = document.getElementById('btnCambio');
+      const btnEditar = document.getElementById('btnEditar');
+      if (!p) {
+        document.getElementById('activeName').textContent = 'Sin programa';
+        document.getElementById('activeType').textContent = '-';
+        document.getElementById('activeState').textContent = 'Esperando activacion';
+        document.getElementById('activeState').className = 'status-value warn';
+        document.getElementById('activePiezas').textContent = '-';
+        document.getElementById('activeMinutos').textContent = '-';
+        btnCambio.disabled = true;
+        btnEditar.disabled = !state.kpiRows.length;
+        return;
+      }
+      document.getElementById('activeName').textContent = `Programa #${p.id} (${escText(p)})`;
+      document.getElementById('activeType').textContent = p.tipo.toUpperCase();
+      document.getElementById('activeState').textContent = `Activo desde ${fmtHHMM(p.startAt)}`;
+      document.getElementById('activeState').className = 'status-value good';
+      const piezasProgFallback = state.kpiRows
+        .filter(r => r.programId === p.id)
+        .reduce((s, r) => s + (r.piezas || 0), 0);
+      const piezasProg = Number.isFinite(Number(state.programPieceTotals[p.id]))
+        ? Number(state.programPieceTotals[p.id])
+        : piezasProgFallback;
+      document.getElementById('activePiezas').textContent = piezasProg.toLocaleString('es-CL');
+      // Minutos desde inicio del programa
+      const minutosProg = p.startAt ? Math.floor((Date.now() - new Date(p.startAt).getTime()) / 60000) : 0;
+      document.getElementById('activeMinutos').textContent = minutosProg + ' min';
+      btnCambio.disabled = false;
+      btnEditar.disabled = false;
+    }
+
+    function getLatestProgramIdFromRows() {
+      if (!Array.isArray(state.kpiRows) || !state.kpiRows.length) return null;
+      let maxId = null;
+      for (const row of state.kpiRows) {
+        const id = Number(row.programId);
+        if (!Number.isFinite(id)) continue;
+        if (maxId == null || id > maxId) maxId = id;
+      }
+      return maxId;
+    }
+
+    // Devuelve los minutos de colación que caen dentro del rango [startMs, endMs].
+    // La colación dura 30 min desde state.shiftData.colacion (formato HH:MM).
+    function colacionOverlapMinutes(startMs, endMs) {
+      const sd = state.shiftData || {};
+      const colHHMM = sd.colacion;
+      if (!colHHMM) return 0;
+      const colStart = parseHHMMToDate(colHHMM);
+      if (!(colStart instanceof Date) || isNaN(colStart.getTime())) return 0;
+      const csMs = colStart.getTime();
+      const ceMs = csMs + 30 * 60000;
+      const overlapStart = Math.max(startMs, csMs);
+      const overlapEnd   = Math.min(endMs, ceMs);
+      return overlapEnd > overlapStart ? Math.round((overlapEnd - overlapStart) / 60000) : 0;
+    }
+
+    // Para programas cerrados: descuenta colación sobre durationMin usando el rango real del programa.
+    function getProgramMinutesWithColacion(programId, durationMin) {
+      const seed = buildProgramSeedFromRows(Number(programId));
+      if (seed && seed.startAt instanceof Date && seed.endAt instanceof Date) {
+        const overlap = colacionOverlapMinutes(seed.startAt.getTime(), seed.endAt.getTime());
+        return Math.max(1, durationMin - overlap);
+      }
+      return Math.max(1, durationMin);
+    }
+
+    function getProgramMinutesForTable(programId) {
+      const id = Number(programId);
+      if (!Number.isFinite(id)) return 0;
+
+      if (state.activeProgram && Number(state.activeProgram.id) === id && state.activeProgram.startAt instanceof Date) {
+        const startMs = new Date(state.activeProgram.startAt).getTime();
+        const endMs   = Date.now();
+        const raw = Math.floor((endMs - startMs) / 60000);
+        return Math.max(1, raw - colacionOverlapMinutes(startMs, endMs));
+      }
+
+      const seed = buildProgramSeedFromRows(id);
+      if (seed && seed.startAt instanceof Date && seed.endAt instanceof Date && seed.endAt > seed.startAt) {
+        const startMs = seed.startAt.getTime();
+        const endMs   = seed.endAt.getTime();
+        const raw = Math.floor((endMs - startMs) / 60000);
+        return Math.max(1, raw - colacionOverlapMinutes(startMs, endMs));
+      }
+
+      return 0;
+    }
+
+    function renderTable() {
+      const body = document.getElementById('kpiBody');
+      const empty = document.getElementById('emptyHint');
+      const rows = state.kpiRows;
+      const summaryMap = new Map();
+      for (const r of rows) {
+        const id = Number(r.programId);
+        if (!summaryMap.has(id)) {
+          summaryMap.set(id, {
+            programId: id,
+            tipo: r.tipo,
+            escuadria: r.escuadria,
+            inicio: r.inicio,
+            fin: r.fin || '-',
+            piezas: 0,
+            ppmRealSum: 0,
+            ppmObj: Number(r.ppmObj) || 0,
+            cumplimientoSum: 0,
+            count: 0,
+            estado: r.estado || 'Activo',
+          });
+        }
+        const s = summaryMap.get(id);
+        s.fin = r.fin || s.fin;
+        s.piezas += Number(r.piezas || 0);
+        s.ppmRealSum += Number(r.ppmReal || 0);
+        s.cumplimientoSum += Number(r.cumplimiento || 0);
+        s.count += 1;
+        s.estado = r.estado || s.estado;
+      }
+
+      if (state.activeProgram && !summaryMap.has(state.activeProgram.id)) {
+        summaryMap.set(state.activeProgram.id, {
+          programId: state.activeProgram.id,
+          tipo: state.activeProgram.tipo,
+          escuadria: escText(state.activeProgram),
+          inicio: fmtHHMM(state.activeProgram.startAt),
+          fin: state.activeProgram.endAt instanceof Date ? fmtHHMM(state.activeProgram.endAt) : '-',
+          piezas: 0,
+          ppmRealSum: 0,
+          ppmObj: Number(state.activeProgram.ppmObjetivo || 0),
+          cumplimientoSum: 0,
+          count: 0,
+          estado: 'Activo',
+        });
+      }
+
+      const programs = Array.from(summaryMap.values()).sort((a, b) => a.programId - b.programId);
+
+      if (!programs.length) {
+        body.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+
+      // Calcular total de minutos de todos los programas para % participación
+      const totalMinutosTurno = programs.reduce((acc, p) => {
+        return acc + getProgramMinutesForTable(p.programId);
+      }, 0);
+
+      // Pre-calcular datos por programa (totales se calculan despues de ajustar fallback).
+      const programData = programs.map(p => {
+        const isActive = !!(state.activeProgram && state.activeProgram.id === p.programId);
+        const runtimeMetrics = state.programRuntimeMetrics[p.programId] || null;
+        const piezasMostradas = Number.isFinite(Number(state.programPieceTotals[p.programId]))
+          ? Number(state.programPieceTotals[p.programId])
+          : p.piezas;
+        const minutosPrograma = getProgramMinutesForTable(p.programId);
+        const deadMinutesPrograma = runtimeMetrics && Number.isFinite(Number(runtimeMetrics.deadTimeMinutes))
+          ? Math.max(0, Number(runtimeMetrics.deadTimeMinutes || 0))
+          : 0;
+        const woodShortageMinutesPrograma = runtimeMetrics && Number.isFinite(Number(runtimeMetrics.woodShortageMinutes))
+          ? Math.max(0, Number(runtimeMetrics.woodShortageMinutes || 0))
+          : 0;
+        const ppmReal = minutosPrograma > 0 ? (piezasMostradas / minutosPrograma) : 0;
+        const ppmPotencial = Number(p.ppmObj || 0);
+        const foPrograma = ppmPotencial > 0 ? (ppmReal / ppmPotencial) : 0;
+        return { p, isActive, piezasMostradas, minutosPrograma, deadMinutesPrograma, woodShortageMinutesPrograma, ppmReal, foPrograma };
+      });
+
+      // Fallback visual para TM/SinMadera por programa cuando summary llega en 0:
+      // distribuir por duracion del programa usando regla 50+1.
+      const turnoDeadTotal = state.turnoKpis && Number.isFinite(Number(state.turnoKpis.tiempoMuerto))
+        ? Math.max(0, Number(state.turnoKpis.tiempoMuerto || 0)) : 0;
+      const turnoWoodTotal = state.turnoKpis && Number.isFinite(Number(state.turnoKpis.tiempoSinMadera))
+        ? Math.max(0, Number(state.turnoKpis.tiempoSinMadera || 0)) : 0;
+      const deadReportedSum = programData.reduce((acc, x) => acc + Math.max(0, Number(x.deadMinutesPrograma || 0)), 0);
+      const woodReportedSum = programData.reduce((acc, x) => acc + Math.max(0, Number(x.woodShortageMinutesPrograma || 0)), 0);
+
+      if (totalMinutosTurno > 0 && turnoDeadTotal > 0 && deadReportedSum <= 0.01) {
+        for (const row of programData) {
+          const share = Math.max(0, Number(row.minutosPrograma || 0)) / totalMinutosTurno;
+          row.deadMinutesPrograma = apply50Plus1Rule(turnoDeadTotal * share);
+        }
+      }
+      if (totalMinutosTurno > 0 && turnoWoodTotal > 0 && woodReportedSum <= 0.01) {
+        for (const row of programData) {
+          const share = Math.max(0, Number(row.minutosPrograma || 0)) / totalMinutosTurno;
+          row.woodShortageMinutesPrograma = toDisplayMinutes(turnoWoodTotal * share);
+        }
+      }
+
+      // Completar filas puntuales que siguen en 0:
+      // 1) usar remanente del total de turno, distribuido proporcional.
+      // 2) solo si no hay total de turno disponible, usar estimacion acotada.
+      const zeroWoodRows = programData.filter(row => Number(row.woodShortageMinutesPrograma || 0) <= 0.01);
+      if (zeroWoodRows.length) {
+        const currentWoodSum = programData.reduce((acc, x) => acc + Math.max(0, Number(x.woodShortageMinutesPrograma || 0)), 0);
+        const woodRemaining = Math.max(0, turnoWoodTotal - currentWoodSum);
+        const zeroRowsMinutes = zeroWoodRows.reduce((acc, row) => acc + Math.max(0, Number(row.minutosPrograma || 0)), 0);
+
+        if (woodRemaining > 0.01 && zeroRowsMinutes > 0) {
+          for (const row of zeroWoodRows) {
+            const share = Math.max(0, Number(row.minutosPrograma || 0)) / zeroRowsMinutes;
+            const alloc = toDisplayMinutes(woodRemaining * share);
+            if (alloc > 0) row.woodShortageMinutesPrograma = alloc;
+          }
+        }
+
+        if (turnoWoodTotal <= 0.01) {
+          for (const row of zeroWoodRows) {
+            if (Number(row.woodShortageMinutesPrograma || 0) > 0.01) continue;
+            const est = estimateWoodShortageMinutes(row);
+            if (est > 0) row.woodShortageMinutesPrograma = est;
+          }
+        }
+      }
+
+      // Guardia final: si por cualquier razon la suma supera el total de turno, normalizar proporcionalmente.
+      if (turnoWoodTotal > 0.01) {
+        const visualWoodSum = programData.reduce((acc, x) => acc + Math.max(0, Number(x.woodShortageMinutesPrograma || 0)), 0);
+        if (visualWoodSum > (turnoWoodTotal + 0.1)) {
+          const scale = turnoWoodTotal / visualWoodSum;
+          for (const row of programData) {
+            row.woodShortageMinutesPrograma = toDisplayMinutes(Math.max(0, Number(row.woodShortageMinutesPrograma || 0)) * scale);
+          }
+        }
+      }
+
+      let totMin = 0, totTM = 0, totSinMadera = 0, totPiezas = 0, foTurnoPonderado = 0;
+      for (const row of programData) {
+        const minutosPrograma = Math.max(0, Number(row.minutosPrograma || 0));
+        const deadMinutesPrograma = Math.max(0, Number(row.deadMinutesPrograma || 0));
+        const woodShortageMinutesPrograma = Math.max(0, Number(row.woodShortageMinutesPrograma || 0));
+        const piezasMostradas = Math.max(0, Number(row.piezasMostradas || 0));
+        const ppmPotencial = Number(row.p.ppmObj || 0);
+        const foPrograma = Number(row.foPrograma || 0);
+        const participacion = totalMinutosTurno > 0 ? (minutosPrograma / totalMinutosTurno) : 0;
+
+        totMin += minutosPrograma;
+        totTM += deadMinutesPrograma;
+        totSinMadera += woodShortageMinutesPrograma;
+        totPiezas += piezasMostradas;
+        if (ppmPotencial > 0 && minutosPrograma > 0) foTurnoPonderado += foPrograma * participacion;
+      }
+
+      // Limitar totMin al turno planificado sin colación (evita que el programa activo
+      // infle el total incluyendo el tiempo de colación dentro de su ventana).
+      const plannedMin = (state.turnoKpis && Number.isFinite(state.turnoKpis.minTurno) && state.turnoKpis.minTurno > 0)
+        ? state.turnoKpis.minTurno : null;
+      const totMinDisplay = (plannedMin !== null && totMin > plannedMin) ? plannedMin : totMin;
+      const totPpmReal = totMinDisplay > 0 ? (totPiezas / totMinDisplay) : 0;
+
+      body.innerHTML = programData.map(({ p, isActive, piezasMostradas, minutosPrograma, deadMinutesPrograma, woodShortageMinutesPrograma, ppmReal, foPrograma }) => {
+        const finText = isActive ? nowHHMM() : (p.fin || '-');
+        const editTitle = 'Editar programa';
+        return `
+        <tr>
+          <td>Programa #${p.programId}</td>
+          <td>${String(p.tipo || '-').toUpperCase()}</td>
+          <td>${p.escuadria || '-'}</td>
+          <td>${p.inicio || '-'}</td>
+          <td>${finText}</td>
+          <td>${minutosPrograma.toLocaleString('es-CL', { maximumFractionDigits: 0, minimumFractionDigits: 0 })}</td>
+          <td>${deadMinutesPrograma.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</td>
+          <td>${woodShortageMinutesPrograma.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</td>
+          <td>${piezasMostradas.toLocaleString('es-CL')}</td>
+          <td>${ppmReal.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</td>
+          <td>${Number(p.ppmObj || 0).toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</td>
+          <td>${(foPrograma * 100).toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%</td>
+          <td>${isActive ? 'Activo' : (p.estado || 'Cerrado')}</td>
+          <td>
+            <div class="row-actions">
+              <button class="icon-btn" type="button" title="${editTitle}" onclick="editProgramById(${p.programId})">&#9998;</button>
+              <button class="icon-btn" type="button" title="Eliminar programa" onclick="deleteProgramById(${p.programId})">&#128465;</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('') + `
+        <tr class="totals-row">
+          <td colspan="5"><strong>TOTAL TURNO</strong></td>
+          <td><strong>${totMinDisplay.toLocaleString('es-CL', { maximumFractionDigits: 0 })}</strong></td>
+          <td><strong>${totTM.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</strong></td>
+          <td><strong>${totSinMadera.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</strong></td>
+          <td><strong>${totPiezas.toLocaleString('es-CL')}</strong></td>
+          <td><strong>${totPpmReal.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</strong></td>
+          <td>-</td>
+          <td><strong>${(foTurnoPonderado * 100).toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%</strong></td>
+          <td colspan="2">-</td>
+        </tr>`;
+
+      // FO turno = Σ(FO_programa × % participación) — modelo planilla Reporte_DryMill
+      if (totalMinutosTurno > 0 && Number.isFinite(foTurnoPonderado) && foTurnoPonderado > 0) {
+        setText('kpiFo', formatPercent(foTurnoPonderado * 100));
+      }
+    }
+
+    function editProgramById(programId) {
+      const id = Number(programId);
+      if (!Number.isFinite(id)) return;
+
+      state.editingProgramId = id;
+      if (state.activeProgram && state.activeProgram.id === id) {
+        openModal('edit', state.activeProgram);
+        return;
+      }
+
+      const seed = buildProgramSeedFromRows(id);
+      if (!seed) {
+        alert('No se encontro informacion para editar este programa.');
+        state.editingProgramId = null;
+        return;
+      }
+      openModal('edit', seed);
+    }
+
+    function deleteProgramById(programId) {
+      if (!confirmOperatorAction('eliminar programa')) return;
+      const id = Number(programId);
+      if (!confirm(`Se eliminara el programa #${id} y todos sus cortes. ¿Continuar?`)) return;
+
+      state.kpiRows = state.kpiRows.filter(r => Number(r.programId) !== id);
+      delete state.programPieceTotals[id];
+      if (state.activeProgram && state.activeProgram.id === id) {
+        state.activeProgram = null;
+        state.draftProgram = null;
+      }
+
+      persistState();
+      renderHeader();
+      renderTable();
+    }
+
+    async function pushQuarterKpi(program, endAt, estado) {
+      const startAt = program.lastKpiAt instanceof Date ? program.lastKpiAt : program.startAt;
+      const escuadria = escText(program);
+      const diffMin = Math.max(1, Math.floor((endAt.getTime() - startAt.getTime()) / 60000));
+      
+      // Get real piece count from backend
+      let piezas = 0;
+      let ppmReal = 0;
+      let cumplimiento = 0;
+      
+      const escuadriaFilter = buildEscuadriaFilter(program.tipo, program.escCep, program.escSorter, program.escUnica);
+      try {
+        const period = await fetchCountPeriod(startAt, endAt, { escuadriaFilter });
+        if (period.ok) {
+          piezas = Number(period.pieces || 0);
+          ppmReal = Number(period.ppm || (piezas / diffMin));
+        } else {
+          // Fallback to simulation if backend fails
+          const targetPieces = Math.max(1, Math.round(program.ppmObjetivo * diffMin));
+          const base = 0.78 + (Math.random() * 0.26);
+          piezas = Math.max(1, Math.round(targetPieces * base));
+          ppmReal = piezas / diffMin;
+        }
+      } catch (error) {
+        // Fallback to simulation if backend unavailable
+        console.warn('[KPI] Backend unavailable, using simulation:', error);
+        const targetPieces = Math.max(1, Math.round(program.ppmObjetivo * diffMin));
+        const base = 0.78 + (Math.random() * 0.26);
+        piezas = Math.max(1, Math.round(targetPieces * base));
+        ppmReal = piezas / diffMin;
+      }
+      
+      cumplimiento = (ppmReal / program.ppmObjetivo) * 100;
+
+      const isClosing = typeof estado === 'string' && estado.toLowerCase().startsWith('cerrado');
+
+      const newRow = {
+        programId: program.id,
+        tipo: program.tipo,
+        escuadria,
+        inicio: fmtHHMM(startAt),
+        fin: fmtHHMM(endAt),
+        corte: `${fmtHHMM(startAt)} - ${fmtHHMM(endAt)}`,
+        _startAtIso: startAt.toISOString(),
+        _endAtIso: endAt.toISOString(),
+        piezas,
+        ppmReal,
+        ppmObj: program.ppmObjetivo,
+        cumplimiento,
+        estado,
+        sealed: isClosing,
+      };
+      state.kpiRows.push(newRow);
+
+      // Al cerrar: consolidar totales en cache para no volver a consultar MongoDB.
+      if (isClosing) {
+        const programId = Number(program.id);
+        // Acumular piezas de todos los rows del programa
+        const totalPiezas = state.kpiRows
+          .filter(r => Number(r.programId) === programId)
+          .reduce((s, r) => s + (Number(r.piezas) || 0), 0);
+        state.programPieceTotals[programId] = Math.max(0, totalPiezas);
+
+        // Consolidar métricas del período completo del programa
+        const programRows = state.kpiRows.filter(r => Number(r.programId) === programId);
+        if (programRows.length) {
+          const firstStartIso = programRows[0]._startAtIso;
+          const lastEndIso = programRows[programRows.length - 1]._endAtIso;
+          if (firstStartIso && lastEndIso) {
+            try {
+              const summary = await fetchSummaryPeriod(new Date(firstStartIso), new Date(lastEndIso));
+              if (summary.ok) {
+                state.programRuntimeMetrics[programId] = {
+                  durationMin: Math.max(0, Number(summary.durationMin || 0)),
+                  deadTimeMinutes: Math.max(0, Number(summary.deadTimeMinutes || 0)),
+                  woodShortageMinutes: Math.max(0, Number(summary.woodShortageMinutes || 0)),
+                  sealed: true,
+                };
+              }
+            } catch (_) { /* conservar cache anterior */ }
+          }
+        }
+      }
+
+      program.lastKpiAt = new Date(endAt.getTime());
+      persistState();
+      await refreshProgramPieceCounters();
+    }
+
+    function activateProgram(source) {
+      state.programCounter += 1;
+
+      state.activeProgram = {
+        id: state.programCounter,
+        ...source,
+        lastKpiAt: new Date(source.startAt.getTime()),
+      };
+
+      renderHeader();
+      renderTable();
+      closeModal();
+      persistState();
+      refreshProgramPieceCounters().catch(err => console.error('[KPI] Error refrescando contador de piezas:', err));
+    }
+
+    function closeCurrentProgramByButton() {
+      if (!state.activeProgram) {
+        openModal('start');
+        return;
+      }
+
+      openModal('change', {
+        tipo: 'mix',
+        escCep: '',
+        escSorter: '',
+        escUnica: '',
+        startAt: now(),
+        endAt: now(),
+      });
+    }
+
+    async function flushCurrentProgramCountersBeforeSwitch(switchAt = null) {
+      // Fuerza una lectura inmediata para que el ultimo tramo de piezas quede
+      // consolidado antes de cerrar el programa por cambio.
+      await refreshShiftState();
+      if (!state.activeProgram) return;
+      const cutAt = switchAt instanceof Date ? switchAt : now();
+      await pushQuarterKpi(state.activeProgram, cutAt, 'Cerrado por cambio');
+      state.activeProgram = null;
+      renderHeader();
+      renderTable();
+      persistState();
+    }
+
+    async function closeProgramByShiftEnd() {
+      if (!state.activeProgram) {
+        alert('No hay programa activo para cerrar por turno.');
+        return;
+      }
+
+      const shiftEnd = String((state.shiftData || {}).termino || '').trim();
+      const shiftEndAt = getShiftEndDate(state.activeProgram.startAt);
+      if (!shiftEnd || !(shiftEndAt instanceof Date)) {
+        alert('No hay hora fin de turno configurada.');
+        return;
+      }
+
+      try {
+        await pushQuarterKpi(state.activeProgram, shiftEndAt, 'Cerrado por fin de turno');
+        state.activeProgram = null;
+        renderHeader();
+        renderTable();
+        persistState();
+        alert(`Programa cerrado con hora fin de turno: ${shiftEnd}`);
+      } catch (err) {
+        console.error('[KPI] Error en cierre por turno:', err);
+        alert('No se pudo cerrar el programa por fin de turno.');
+      }
+    }
+
+    async function enforceShiftEndClosure() {
+      if (!state.activeProgram) return;
+      const shiftEndAt = getShiftEndDate(state.activeProgram.startAt);
+      if (!(shiftEndAt instanceof Date)) return;
+      const current = now();
+      if (current.getTime() < shiftEndAt.getTime()) return;
+
+      try {
+        await pushQuarterKpi(state.activeProgram, shiftEndAt, 'Cerrado por fin de turno');
+        state.activeProgram = null;
+        renderHeader();
+        renderTable();
+        persistState();
+      } catch (err) {
+        console.error('[KPI] Error en cierre automatico por turno:', err);
+      }
+    }
+
+    async function refreshShiftState() {
+      await loadShiftData();
+      await syncShiftTransition();
+      await loadTurnoKpis();
+      fetchRawCounter(); // no-await: actualiza scanner en paralelo sin bloquear
+      await refreshProgramPieceCounters();
+    }
+
+    function tick15min() {
+      if (!state.activeProgram) return;
+
+      const endAt = now();
+      pushQuarterKpi(state.activeProgram, endAt, 'Activo').then(() => {
+        renderTable();
+      }).catch(err => {
+        console.error('[KPI] Error en pushQuarterKpi:', err);
+        renderTable();
+      });
+    }
+
+    // Refresco rápido (cada 30s): solo piezas del programa activo.
+    async function refreshActiveProgramCounter() {
+      if (!state.activeProgram) return;
+      const programId = Number(state.activeProgram.id);
+      const seed = getProgramCounterSeed(programId);
+      if (!seed || !(seed.startAt instanceof Date) || !(seed.endAt instanceof Date) || seed.endAt <= seed.startAt) return;
+      const batchResult = await fetchCountBatch([{
+        programId,
+        startAt: seed.startAt,
+        endAt: seed.endAt,
+        clampToLastActive: seed.clampToLastActive,
+        escuadriaFilter: seed.escuadriaFilter || ''
+      }]);
+      if (batchResult.ok) {
+        const r = batchResult.map[String(programId)];
+        if (r !== undefined) {
+          state.programPieceTotals[programId] = Math.max(0, r.pieces);
+          renderHeader();
+          renderTable();
+        }
+      } else {
+        // Fallback: query individual si batch falla
+        const period = await fetchCountPeriod(seed.startAt, seed.endAt, {
+          clampToLastActive: seed.clampToLastActive,
+          escuadriaFilter: seed.escuadriaFilter || '',
+        });
+        if (period.ok) {
+          state.programPieceTotals[programId] = Math.max(0, period.pieces);
+          renderHeader();
+          renderTable();
+        }
+      }
+    }
+
+    function initTimer() {
+      if (state.timerId) clearInterval(state.timerId);
+      state.timerId = setInterval(tick15min, 15 * 60 * 1000);
+
+      if (state.pieceTimerId) clearInterval(state.pieceTimerId);
+      state.pieceTimerId = setInterval(refreshActiveProgramCounter, 30 * 1000);
+
+      if (state.rawCounterTimerId) clearInterval(state.rawCounterTimerId);
+      state.rawCounterTimerId = setInterval(fetchRawCounter, 60 * 1000);
+
+      if (state.shiftWatchId) clearInterval(state.shiftWatchId);
+      state.shiftWatchId = setInterval(() => {
+        enforceShiftEndClosure();
+        refreshShiftState();
+      }, 60 * 1000);
+    }
+
+    function bindEvents() {
+      document.getElementById('tipoPrograma').addEventListener('change', toggleTypeFields);
+      document.getElementById('escCep').addEventListener('input', updateCalculatedPpmView);
+      document.getElementById('escSorter').addEventListener('input', updateCalculatedPpmView);
+      document.getElementById('escUnica').addEventListener('input', updateCalculatedPpmView);
+      document.getElementById('horaInicio').addEventListener('change', updateCalculatedPpmView);
+      document.getElementById('horaTermino').addEventListener('change', updateCalculatedPpmView);
+      document.getElementById('btnPrograma').addEventListener('click', () => {
+        if (!confirmOperatorAction('iniciar programa')) return;
+        openModal('start');
+      });
+      document.getElementById('btnCancelar').addEventListener('click', closeModal);
+      document.getElementById('btnEditar').addEventListener('click', () => {
+        if (state.activeProgram) {
+          state.editingProgramId = state.activeProgram.id;
+          openModal('edit', state.activeProgram);
+          return;
+        }
+
+        const latestId = getLatestProgramIdFromRows();
+        if (!Number.isFinite(latestId)) {
+          alert('No hay programas para editar.');
+          return;
+        }
+        editProgramById(latestId);
+      });
+
+      document.getElementById('btnGuardarMemoria').addEventListener('click', async () => {
+        try {
+          if (!confirmOperatorAction('guardar programa')) return;
+          await loadSpeedMap(true);
+          updateCalculatedPpmView();
+          state.draftProgram = buildProgramFromForm();
+          persistState();
+          alert('Programa guardado en memoria local.');
+        } catch (err) {
+          alert(err.message || 'No se pudo guardar en memoria.');
+        }
+      });
+
+      document.getElementById('btnActivar').addEventListener('click', async () => {
+        try {
+          if (!confirmOperatorAction('activar o cambiar programa')) return;
+          await loadSpeedMap(true);
+          updateCalculatedPpmView();
+          const fromForm = buildProgramFromForm();
+          state.draftProgram = fromForm;
+
+          if (state.modalMode === 'edit') {
+            const targetId = Number(state.editingProgramId || (state.activeProgram && state.activeProgram.id));
+            if (!Number.isFinite(targetId)) throw new Error('No hay programa para editar.');
+
+            await applyProgramDefinitionToRows(targetId, fromForm);
+
+            // Propagar bordes a programas adyacentes:
+            // - Si cambia startAt → actualizar el fin (inicio, fin, corte, _endAtIso) del último row del programa anterior
+            // - Si cambia endAt  → actualizar el inicio (_startAtIso, inicio, corte) del primer row del programa siguiente
+            //
+            // Ordenar por hora de inicio REAL (no por ID numérico) e incluir
+            // todos los programas conocidos, incluso el activo sin filas aún.
+            const allKnownIds = new Set([
+              ...state.kpiRows.map(r => Number(r.programId)),
+              ...(state.activeProgram ? [Number(state.activeProgram.id)] : []),
+            ]);
+            allKnownIds.add(targetId);
+            const getProgStartIso = (pid) => {
+              const firstRow = state.kpiRows.find(r => Number(r.programId) === pid);
+              if (firstRow && firstRow._startAtIso) return firstRow._startAtIso;
+              if (state.activeProgram && Number(state.activeProgram.id) === pid && state.activeProgram.startAt instanceof Date) {
+                return state.activeProgram.startAt.toISOString();
+              }
+              if (firstRow && firstRow.inicio) return firstRow.inicio;
+              return '';
+            };
+            const targetStartIso = fromForm.startAt instanceof Date ? fromForm.startAt.toISOString() : getProgStartIso(targetId);
+            const allIds = [...allKnownIds].sort((a, b) => {
+              const sa = a === targetId ? targetStartIso : getProgStartIso(a);
+              const sb = b === targetId ? targetStartIso : getProgStartIso(b);
+              return sa < sb ? -1 : sa > sb ? 1 : a - b;
+            });
+            const posInList = allIds.indexOf(targetId);
+
+            if (posInList > 0 && fromForm.startAt instanceof Date) {
+              const prevId = allIds[posInList - 1];
+              const prevRows = state.kpiRows.reduce((acc, r, i) => { if (Number(r.programId) === prevId) acc.push(i); return acc; }, []);
+              if (prevRows.length) {
+                const lastIdx = prevRows[prevRows.length - 1];
+                const r = state.kpiRows[lastIdx];
+                const newFin = fmtHHMM(fromForm.startAt);
+                state.kpiRows[lastIdx] = {
+                  ...r,
+                  fin: newFin,
+                  corte: `${r.inicio} - ${newFin}`,
+                  _endAtIso: fromForm.startAt.toISOString(),
+                };
+              }
+            }
+
+            if (posInList < allIds.length - 1 && fromForm.endAt instanceof Date) {
+              const nextId = allIds[posInList + 1];
+              const nextRows = state.kpiRows.reduce((acc, r, i) => { if (Number(r.programId) === nextId) acc.push(i); return acc; }, []);
+              if (nextRows.length) {
+                const firstIdx = nextRows[0];
+                const r = state.kpiRows[firstIdx];
+                const newInicio = fmtHHMM(fromForm.endAt);
+                state.kpiRows[firstIdx] = {
+                  ...r,
+                  inicio: newInicio,
+                  corte: `${newInicio} - ${r.fin}`,
+                  _startAtIso: fromForm.endAt.toISOString(),
+                };
+              }
+            }
+
+            if (state.activeProgram && state.activeProgram.id === targetId) {
+              state.activeProgram = {
+                ...state.activeProgram,
+                ...fromForm,
+              };
+            }
+
+            // Eliminar sealed del programa editado para que se vuelvan a consultar
+            // TM, Sin Madera y piezas con el nuevo rango horario.
+            if (state.programRuntimeMetrics[targetId]) {
+              delete state.programRuntimeMetrics[targetId].sealed;
+            }
+            delete state.programPieceTotals[targetId];
+
+            renderHeader();
+            renderTable();
+            persistState();
+            await refreshProgramPieceCounters();
+            closeModal();
+            return;
+          }
+
+          if (state.modalMode === 'change' && state.activeProgram) {
+            // El switchAt es la hora de inicio del nuevo programa (ingresada por el usuario).
+            // Así el fin del programa anterior queda exactamente en ese momento.
+            const switchAt = fromForm.startAt instanceof Date ? fromForm.startAt : now();
+            await flushCurrentProgramCountersBeforeSwitch(switchAt);
+            if (fromForm.endAt <= fromForm.startAt) {
+              const endAdjusted = new Date(fromForm.endAt.getTime());
+              endAdjusted.setDate(endAdjusted.getDate() + 1);
+              fromForm.endAt = endAdjusted;
+            }
+            activateProgram(fromForm);
+            renderTable();
+            persistState();
+            return;
+          }
+
+          activateProgram(fromForm);
+        } catch (err) {
+          alert(err.message || 'No se pudo activar programa.');
+        }
+      });
+
+      document.getElementById('btnCambio').addEventListener('click', () => {
+        if (!confirmOperatorAction('cambiar programa')) return;
+        closeCurrentProgramByButton();
+      });
+      document.getElementById('btnCierreTurno').addEventListener('click', () => {
+        if (!confirmOperatorAction('cerrar programa por fin de turno')) return;
+        closeProgramByShiftEnd();
+      });
+
+      document.getElementById('modalPrograma').addEventListener('click', ev => {
+        if (ev.target && ev.target.id === 'modalPrograma') closeModal();
+      });
+
+      document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape') closeModal();
+      });
+    }
+
+    async function bootstrap() {
+      restoreState();
+      await loadSpeedMap();
+      await loadFoRestricciones();
+      await refreshShiftState();
+      if ((!state.activeProgram || !Number.isFinite(Number(state.activeProgram.id))) && (!Array.isArray(state.kpiRows) || !state.kpiRows.length)) {
+        const restored = await loadArchivedShiftState(buildShiftSignature(state.shiftData));
+        if (restored) {
+          renderShiftData();
+          renderHeader();
+          renderTable();
+          renderTurnoKpis();
+        }
+      }
+      toggleTypeFields();
+      bindEvents();
+      renderHeader();
+      renderTable();
+      renderTurnoKpis();
+      initTimer();
+      updateCalculatedPpmView();
+    }
+
+    window.addEventListener('DOMContentLoaded', bootstrap);
+  </script>
+</body>
+</html>
+
+

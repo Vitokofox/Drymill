@@ -1,0 +1,27 @@
+{
+  "lug_loader_lpm": 126,
+  "machines": [
+    {
+      "name": "cepilladora",
+      "share_percent": 70,
+      "default_program": "19x85",
+      "input_escuadria": "45x120",
+      "output_escuadria": "19x85"
+    },
+    {
+      "name": "linea_rustica",
+      "share_percent": 30,
+      "default_program": "45x120",
+      "input_escuadria": "45x120",
+      "output_escuadria": "45x120"
+    }
+  ],
+  "programs_by_machine": {
+    "cepilladora": "19x85",
+    "linea_rustica": "45x120"
+  },
+  "product_potential_lpm": {
+    "19x85": 140,
+    "45x120": 77
+  }
+}

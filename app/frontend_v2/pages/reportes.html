@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes de Producción - DryMill 2.0 V2</title>
+    <link rel="stylesheet" href="../assets/styles.css">
+    <style>
+        .report-section-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+        .metric-label {
+            color: var(--text-secondary);
+        }
+        .metric-val {
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div id="layout-wrapper">
+        <div id="main-content">
+            <div class="page-container">
+                <!-- Status Banner for errors -->
+                <div id="status-banner" class="alert-banner" style="display: none;">
+                    <span id="status-banner-text"></span>
+                    <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" onclick="this.parentElement.style.display='none'">X</button>
+                </div>
+
+                <!-- Range Selector Card -->
+                <div class="card">
+                    <div class="card-title">Filtros de Período de Producción</div>
+                    <form id="report-filter-form">
+                        <div class="form-grid" style="align-items: flex-end;">
+                            <div class="form-group">
+                                <label for="rep-start-date">Fecha/Hora Inicio</label>
+                                <input type="datetime-local" id="rep-start-date" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="rep-end-date">Fecha/Hora Fin</label>
+                                <input type="datetime-local" id="rep-end-date" class="form-control" required>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="submit" class="btn btn-primary" id="btn-generate-report">Generar Reporte</button>
+                                <button type="button" class="btn btn-secondary" id="btn-export-excel" disabled>Exportar Excel</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Degraded Mode Warning -->
+                <div id="degraded-report-warning" class="alert-banner" style="background-color: var(--state-warning); display: none;">
+                    <span>⚠️ El backend reporta Modo Degradado (Base de datos de producción MongoDB no disponible). Mostrando datos aproximados.</span>
+                </div>
+
+                <!-- Report Results Area (Hidden by default) -->
+                <div id="report-results" style="display: none; display: flex; flex-direction: column; gap: 24px;">
+                    <!-- Headline KPIs -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Piezas Totales Procesadas</div>
+                            <div class="kpi-value" id="rep-kpi-total">---</div>
+                            <div class="kpi-footer">Lectura del datalogger</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Volumen Producido</div>
+                            <div class="kpi-value" id="rep-kpi-volumen">--- m³</div>
+                            <div class="kpi-footer">Volumen nominal total</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Ritmo Promedio Real</div>
+                            <div class="kpi-value" id="rep-kpi-ppm">--- PPM</div>
+                            <div class="kpi-footer">Piezas por minuto operacionales</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Factor de Ocupación (FO)</div>
+                            <div class="kpi-value" id="rep-kpi-fo">--- %</div>
+                            <div class="kpi-footer" id="rep-kpi-fo-footer">Rendimiento respecto a restricciones</div>
+                        </div>
+                    </div>
+
+                    <!-- Details Sections -->
+                    <div class="report-section-grid">
+                        <!-- Quality Control Details -->
+                        <div class="card">
+                            <div class="card-title">Control de Calidad y Rendimiento</div>
+                            <div class="metric-row">
+                                <span class="metric-label">Piezas Aceptadas</span>
+                                <span class="metric-val" id="rep-accepted-pieces">---</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Piezas Rechazadas</span>
+                                <span class="metric-val" id="rep-rejected-pieces">---</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Porcentaje de Rechazo</span>
+                                <span class="metric-val" id="rep-reject-pct" style="color: var(--state-stopped);">--- %</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Rendimiento del Proceso (Yield)</span>
+                                <span class="metric-val" id="rep-yield-pct" style="color: var(--state-active);">--- %</span>
+                            </div>
+                        </div>
+
+                        <!-- Gaps & Wood Shortage Details -->
+                        <div class="card">
+                            <div class="card-title">Pérdida de Capacidad por Gaps</div>
+                            <div class="metric-row">
+                                <span class="metric-label">Tiempo Falta Madera</span>
+                                <span class="metric-val" id="rep-shortage-minutes">--- min</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Eventos Falta Madera (gap &ge; 60s)</span>
+                                <span class="metric-val" id="rep-shortage-events">---</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Velocidad Potencial Promedio (Restricciones)</span>
+                                <span class="metric-val" id="rep-potencial-avg">--- LPM</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Velocidad Base de Línea</span>
+                                <span class="metric-val" id="rep-base-lpm">--- LPM</span>
+                            </div>
+                        </div>
+
+                        <!-- Stacker Stacking Details -->
+                        <div class="card">
+                            <div class="card-title">Empaquetado y Stacking (Stacker 1)</div>
+                            <div class="metric-row">
+                                <span class="metric-label">Paquetes Cerrados</span>
+                                <span class="metric-val" id="rep-stacker-packages">---</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Efectividad de Stacking</span>
+                                <span class="metric-val" id="rep-stacker-effectiveness" style="color: var(--accent-hover);">--- %</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Capacidad de Stacker Aprovechada</span>
+                                <span class="metric-val" id="rep-stacker-capacity">--- %</span>
+                            </div>
+                            <div class="metric-row">
+                                <span class="metric-label">Piezas en Stacker 2 (Rechazo Físico/Subproducto)</span>
+                                <span class="metric-val" id="rep-stacker2-pieces">---</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Report Loading Indicator -->
+                <div id="report-loading" class="loader-container" style="display: none;">
+                    <div class="loader"></div>
+                    <span>Procesando volumen de datos del período...</span>
+                </div>
+
+                <!-- Report Empty Panel -->
+                <div id="report-empty" style="text-align: center; color: var(--text-secondary); padding: 40px 0;">
+                    Seleccione un rango de fecha/hora y presione "Generar Reporte" para calcular los indicadores.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api-client-v2.js?v=2"></script>
+    <script src="../assets/layout.js?v=2"></script>
+    <script src="../js/reportes.js?v=2"></script>
+</body>
+</html>

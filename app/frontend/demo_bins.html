@@ -1,0 +1,294 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>DryMill 2.0 - Demo Offline de Buzones</title>
+    <link rel="stylesheet" href="/index.css">
+    <link rel="stylesheet" href="/vendor/flatpickr.min.css">
+    <link rel="stylesheet" type="text/css" href="/vendor/flatpickr.dark.css">
+    <script src="/vendor/flatpickr.min.js"></script>
+    <script src="/vendor/flatpickr.es.js"></script>
+    <script src="/vendor/chart.min.js"></script>
+    <style>
+        .bins-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .stats-summary {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .stats-summary .panel {
+            flex: 1;
+            min-width: 250px;
+        }
+        .bins-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--color-neutral-beige);
+        }
+        .bins-table th, .bins-table td {
+            padding: 15px;
+            border: 1px solid rgba(223, 209, 167, 0.1);
+            text-align: center;
+        }
+        .bins-table th {
+            background: var(--color-primary-dark);
+            color: var(--color-neutral-beige);
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+        .bins-table tr:hover {
+            background: rgba(191, 184, 0, 0.05);
+        }
+        .bin-id-badge {
+            background: var(--color-primary-dark);
+            color: var(--color-accent-gold);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-family: 'JetBrains+Mono', monospace;
+            border: 1px solid rgba(191, 184, 0, 0.3);
+        }
+        .vol-value {
+            color: var(--color-accent-gold);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        .progress-bar-bg {
+            background: rgba(255,255,255,0.1);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        .progress-bar-fill {
+            background: var(--color-accent-gold);
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+        .demo-mode-tag {
+            background: #EA7600;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+    </style>
+  <script src="/vendor/left-nav.js"></script>
+</head>
+<body style="background: #1a1a1a; color: white; font-family: 'Inter', sans-serif;">
+    <div class="dashboard-container" style="padding: 2rem; max-width: 1600px; margin: 0 auto;">
+        <div style="display:flex; justify-content: space-between; align-items: center;">
+            <div>
+                <div style="display:flex; align-items:center; gap: 1rem;">
+                    <h1>Producción por Buzones (Bins)</h1>
+                    <span class="demo-mode-tag">MODO OFFLINE (SIMULACIÓN)</span>
+                </div>
+                <p style="color:#A1A1AA">Previsualización de datos generados para prueba local</p>
+            </div>
+            <a href="/" style="color:#BFB800; text-decoration:none; font-weight: bold;">← DASHBOARD</a>
+        </div>
+
+        <!-- Filtros (Simulados) -->
+        <div class="panel" style="margin-top: 2rem; display: flex; align-items: flex-end; gap: 2rem; background: rgba(105, 97, 88, 0.15); border: 1px solid rgba(223, 209, 167, 0.1); border-radius: 20px; padding: 1.5rem;">
+            <div style="flex:1">
+                <label style="display:block; font-size:0.7rem; margin-bottom:5px; color:#DFD1A7">FECHA INICIO</label>
+                <input type="datetime-local" id="q-start" value="2026-03-23T00:00" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid #444; color:white; border-radius: 6px;">
+            </div>
+            <div style="flex:1">
+                <label style="display:block; font-size:0.7rem; margin-bottom:5px; color:#DFD1A7">FECHA FIN</label>
+                <input type="datetime-local" id="q-end" value="2026-03-23T16:00" style="width:100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid #444; color:white; border-radius: 6px;">
+            </div>
+            <button class="btn-primary" style="padding: 12px 40px; background:#EA7600; border:none; color:white; border-radius:8px; cursor:pointer;" onclick="simulateFetch()">CALCULAR (SIMULAR)</button>
+        </div>
+
+        <div id="results-area">
+            <div class="stats-summary" style="margin-top: 2rem; display:flex; gap:1.5rem">
+                <div class="panel" style="background: rgba(105, 97, 88, 0.15); border: 1px solid rgba(223, 209, 167, 0.1); border-radius: 20px; padding: 1.5rem; flex:1">
+                    <h3>VOLUMEN TOTAL</h3>
+                    <div class="kpi-value" id="total-vol" style="font-family: 'JetBrains Mono', monospace; font-size:2.5rem; color:#BFB800">81.860</div>
+                    <p style="color:#A1A1AA">Metros Cúbicos (m³)</p>
+                </div>
+                <div class="panel" style="background: rgba(105, 97, 88, 0.15); border: 1px solid rgba(223, 209, 167, 0.1); border-radius: 20px; padding: 1.5rem; flex:1">
+                    <h3>TOTAL PIEZAS</h3>
+                    <div class="kpi-value" id="total-pieces" style="font-family: 'JetBrains Mono', monospace; font-size:2.5rem; color:#BFB800">2,890</div>
+                    <p style="color:#A1A1AA">Unidades producidas</p>
+                </div>
+                <div class="panel" style="background: rgba(105, 97, 88, 0.15); border: 1px solid rgba(223, 209, 167, 0.1); border-radius: 20px; padding: 1.5rem; flex:1">
+                    <h3>BUZÓN MÁS ACTIVO</h3>
+                    <div class="kpi-value" id="top-bin" style="font-family: 'JetBrains Mono', monospace; font-size:2rem; color:#BFB800">7</div>
+                    <p id="top-bin-val" style="color:#A1A1AA">31.25 m³</p>
+                </div>
+            </div>
+
+            <div class="bins-layout">
+                <!-- Tabla -->
+                <div class="panel" style="background: rgba(105, 97, 88, 0.15); border: 1px solid rgba(223, 209, 167, 0.1); border-radius: 20px; padding: 1.5rem;">
+                    <h3>DETALLE POR BUZÓN</h3>
+                    <table class="bins-table" style="margin-top: 1rem;">
+                        <thead>
+                            <tr style="background: #696158">
+                                <th>Buzón</th>
+                                <th>Piezas</th>
+                                <th>Volumen (m³)</th>
+                                <th>Distribución</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bins-table-body">
+                            <!-- Filas de ejemplo precargadas -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Gráfico -->
+                <div class="panel" style="background: rgba(105, 97, 88, 0.15); border: 1px solid rgba(223, 209, 167, 0.1); border-radius: 20px; padding: 1.5rem;">
+                    <h3>DISTRIBUCIÓN DE PRODUCCIÓN</h3>
+                    <div style="height: 400px; display: flex; align-items: center; justify-content: center;">
+                        <canvas id="binsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        const mockData = {
+            "bins": [
+                {"bin_id": "1", "pieces": 450, "volume_m3": 12.45, "percent": 15.2},
+                {"bin_id": "2", "pieces": 820, "volume_m3": 24.12, "percent": 29.5},
+                {"bin_id": "3", "pieces": 310, "volume_m3": 8.56, "percent": 10.4},
+                {"bin_id": "7", "pieces": 1100, "volume_m3": 31.25, "percent": 38.1},
+                {"bin_id": "SIN BIN", "pieces": 210, "volume_m3": 5.48, "percent": 6.7}
+            ],
+            "total_volume_m3": 81.86,
+            "period": {"start": "2026-03-23T00:00", "end": "2026-03-23T16:00"}
+        };
+
+        function simulateFetch() {
+            // Animación de carga para dar realismo
+            document.getElementById('results-area').style.opacity = '0.3';
+            setTimeout(() => {
+                document.getElementById('results-area').style.opacity = '1';
+                displayResults(mockData);
+            }, 500);
+        }
+
+        function displayResults(data) {
+            document.getElementById('total-vol').textContent = data.total_volume_m3.toFixed(3);
+            
+            let totalPieces = 0;
+            let topBin_id = "---";
+            let topBinVol = 0;
+
+            const tbody = document.getElementById('bins-table-body');
+            tbody.innerHTML = '';
+
+            const chartLabels = [];
+            const chartData = [];
+
+            data.bins.forEach(bin => {
+                totalPieces += bin.pieces;
+                if (bin.volume_m3 > topBinVol) {
+                    topBinVol = bin.volume_m3;
+                    topBin_id = bin.bin_id;
+                }
+
+                // Tabla
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="bin-id-badge" style="background: #696158; color: #BFB800; padding: 5px 12px; border-radius: 6px; font-weight: bold;">${bin.bin_id}</span></td>
+                    <td>${bin.pieces}</td>
+                    <td style="color:#BFB800; font-weight:600">${bin.volume_m3.toFixed(3)}</td>
+                    <td style="width: 150px">
+                        <div style="font-size: 0.8rem">${bin.percent}%</div>
+                        <div class="progress-bar-bg" style="background: rgba(255,255,255,0.1); height: 8px; border-radius: 4px; overflow: hidden; margin-top: 6px;">
+                            <div class="progress-bar-fill" style="background: #BFB800; height: 100%; width: ${bin.percent}%"></div>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+
+                // Chart Data
+                chartLabels.push(`Bin ${bin.bin_id}`);
+                chartData.push(bin.volume_m3);
+            });
+
+            document.getElementById('total-pieces').textContent = totalPieces.toLocaleString();
+            document.getElementById('top-bin').textContent = topBin_id;
+            document.getElementById('top-bin-val').textContent = `${topBinVol.toFixed(3)} m³`;
+
+            renderChart(chartLabels, chartData);
+        }
+
+        function renderChart(labels, data) {
+            const ctx = document.getElementById('binsChart').getContext('2d');
+            
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Volumen (m³)',
+                        data: data,
+                        backgroundColor: 'rgba(191, 184, 0, 0.6)',
+                        borderColor: '#BFB800',
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { color: '#A1A1AA' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#A1A1AA' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Cargar datos de inicio
+        window.onload = function() {
+            simulateFetch();
+            flatpickr("input[type=datetime-local]", {
+                enableTime: true,
+                dateFormat: "Y-m-d\\TH:i",
+                time_24hr: true,
+                locale: "es",
+                allowInput: true,
+                disableMobile: "true"
+            });
+        };
+    </script>
+    <script src="/vendor/dropdown-unifier.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+

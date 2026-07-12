@@ -1,0 +1,123 @@
+/* index.css - DryMill 2.0 Design System */
+
+:root {
+    /* Paleta Corporativa Principal */
+    --color-primary-dark: #696158;    /* Gris Tierra */
+    --color-accent-gold: #BFB800;     /* Dorado Brillante */
+    --color-accent-orange: #EA7600;   /* Naranja Industrial */
+    --color-neutral-beige: #DFD1A7;   /* Crema Suave */
+
+    /* Variaciones y Semántica */
+    --color-bg-dark: #1A1A1A;         /* Fondo profundo para contraste */
+    --color-surface: rgba(105, 97, 88, 0.15); /* Glassmorphism */
+    --color-text-bright: #F5F5F7;
+    --color-text-muted: #A1A1AA;
+    
+    /* Sombras y Efectos */
+    --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    --border-glass: 1px solid rgba(223, 209, 167, 0.1);
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--color-bg-dark);
+    color: var(--color-text-bright);
+    line-height: 1.6;
+    overflow-x: hidden;
+}
+
+/* --- Dropdowns Globales (legibilidad alta) --- */
+select:not(.flatpickr-monthDropdown-months):not([data-dropdown-skip]),
+.dm-dropdown {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: 1px solid var(--color-accent-gold) !important;
+    border-radius: 8px;
+    min-height: 32px;
+    font-weight: 600;
+}
+
+select:not(.flatpickr-monthDropdown-months):not([data-dropdown-skip]):focus,
+.dm-dropdown:focus {
+    outline: none;
+    border-color: var(--color-accent-orange) !important;
+    box-shadow: 0 0 0 2px rgba(234, 118, 0, 0.2);
+}
+
+select:not(.flatpickr-monthDropdown-months):not([data-dropdown-skip]) option,
+.dm-dropdown option {
+    background: #ffffff;
+    color: #111111;
+}
+
+select:not(.flatpickr-monthDropdown-months):not([data-dropdown-skip]) option:checked,
+.dm-dropdown option:checked {
+    background: #f4f0d7;
+    color: #111111;
+}
+
+/* --- Layout Premium --- */
+.dashboard-container {
+    padding: 2rem;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* --- Componentes: Card / Panel --- */
+.panel {
+    background: linear-gradient(135deg, rgba(105, 97, 88, 0.2), rgba(26, 26, 26, 0.6));
+    backdrop-filter: blur(12px);
+    border: var(--border-glass);
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-premium);
+    transition: var(--transition-smooth);
+}
+
+.panel:hover {
+    transform: translateY(-5px);
+    border-color: var(--color-accent-gold);
+}
+
+/* --- Tipografía --- */
+h1, h2, h3 {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--color-neutral-beige);
+    font-weight: 700;
+}
+
+.kpi-value {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 2.5rem;
+    color: var(--color-accent-gold);
+    text-shadow: 0 0 15px rgba(191, 184, 0, 0.3);
+}
+
+/* --- Botones --- */
+.btn-primary {
+    background-color: var(--color-accent-orange);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.btn-primary:hover {
+    background-color: #ff8a00;
+    box-shadow: 0 0 20px rgba(234, 118, 0, 0.4);
+    transform: scale(1.05);
+}
